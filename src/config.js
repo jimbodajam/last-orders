@@ -116,7 +116,7 @@ export const CONFIG = {
   // Titles: { title, line, priority, ...threshold }; the end screen shows the highest priority.
   mates: [
     {
-      id: 'nick', name: 'Nick', module: 'nick', color: 0xe07a2e, drinkSpeed: 1.0,
+      id: 'nick', name: 'Nick', module: 'nick', color: 0xe07a2e, drinkSpeed: 1.0, // average
       stink: {
         start: 0,
         max: 100,
@@ -149,7 +149,7 @@ export const CONFIG = {
       },
     },
     {
-      id: 'cameron', name: 'Cameron', module: 'cameron', color: 0x3f7fd9, drinkSpeed: 1.0,
+      id: 'cameron', name: 'Cameron', module: 'cameron', color: 0x3f7fd9, drinkSpeed: 0.7, // slow drinker
       wander: {
         firstMinSec: 12,
         firstMaxSec: 20,
@@ -193,7 +193,7 @@ export const CONFIG = {
       },
     },
     {
-      id: 'hammy', name: 'Hammy', module: 'hammy', color: 0x9c6bd1, drinkSpeed: 1.15,
+      id: 'hammy', name: 'Hammy', module: 'hammy', color: 0x9c6bd1, drinkSpeed: 1.3, // fast drinker
       cigs: {
         packSize: 20,
         perSec: 0.3, // x difficulty x mult('cigBurn'): a pack lasts ~65s at 5pm
@@ -239,7 +239,7 @@ export const CONFIG = {
       },
     },
     {
-      id: 'rossi', name: 'Rossi', module: 'rossi', color: 0x47b39c, drinkSpeed: 0.9, startsPresent: false,
+      id: 'rossi', name: 'Rossi', module: 'rossi', color: 0x47b39c, drinkSpeed: 1.3, // fast drinker startsPresent: false,
       door: {
         firstMinSec: 8,
         firstMaxSec: 14,

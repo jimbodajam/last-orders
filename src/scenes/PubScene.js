@@ -6,7 +6,7 @@ import { computeSeats } from '../seats.js';
 import { createMates } from '../mates/index.js';
 import { spriteOrPlaceholder, pubBackground } from '../sprites.js';
 import { sfx } from '../sfx.js';
-import { pixelText, pick } from '../ui.js';
+import { pixelText, pick, tapHighlight } from '../ui.js';
 import { EventDirector } from '../events.js';
 import { DevCameo } from '../dev.js';
 import { collectTitles } from '../titles.js';
@@ -96,12 +96,12 @@ export default class PubScene extends Phaser.Scene {
     this.add.rectangle(b.x + b.w / 2, ct + 3, b.w, 8, 0x8a5a36).setStrokeStyle(2, 0x000000); // counter top
     }
     const lbl = painted.paintedBar ? { stroke: '#000', strokeThickness: 4 } : {};
-    pixelText(this, b.x + b.w / 2, ct + 24, T.bar, 'medium', { color: C.signText, ...lbl });
-    pixelText(this, b.x + b.w / 2, ct + 46, T.barHint, 'small', { color: C.text, ...lbl });
-    this.roundPriceText = pixelText(this, b.x + b.w / 2, ct + 62, '', 'small', { color: C.signText, ...lbl });
+    pixelText(this, b.x + b.w / 2, ct + 30, T.barHint, 'small', { color: C.text, ...lbl });
+    this.roundPriceText = pixelText(this, b.x + b.w / 2, ct + 46, '', 'small', { color: C.signText, ...lbl });
     this.barZone = this.add.zone(b.x + b.w / 2, b.y + b.h / 2, Math.max(b.w, D.minTap), Math.max(b.h, D.minTap))
       .setInteractive();
-    this.barZone.on('pointerdown', () => this.buyRound());
+    this.barHighlight = tapHighlight(this, b.highlight).hoverWith(this.barZone);
+    this.barZone.on('pointerdown', () => { this.barHighlight.flash(); this.buyRound(); });
 
     // Door (right): frame, two panels, window, handle, step on the floor
     const d = L.door;
@@ -114,8 +114,6 @@ export default class PubScene extends Phaser.Scene {
     this.add.circle(d.x + fr + 8, d.y + d.h / 2 + 10, 4, 0xffd27f).setStrokeStyle(1, 0x000000);
     this.add.rectangle(d.x + d.w / 2, floorY - 2, d.w + 4, 5, 0x5a3720).setStrokeStyle(2, 0x000000); // step
     }
-    pixelText(this, d.x + d.w / 2, d.y + d.h - 20, T.door, 'small',
-      { color: C.text, ...(painted.paintedDoor ? { stroke: '#000', strokeThickness: 4 } : {}) });
 
     // Tables (drawn in front of the mates in their row, behind their pints)
     for (const t of tables) {

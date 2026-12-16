@@ -4,7 +4,7 @@
 // short window to sit him down, or he leaves and you're back to door-catching.
 import Mate from './Mate.js';
 import { CONFIG } from '../config.js';
-import { pick } from '../ui.js';
+import { pick, tapHighlight } from '../ui.js';
 import { sfx } from '../sfx.js';
 import { spriteOrPlaceholder } from '../sprites.js';
 import { rand, lerp } from '../fx.js';
@@ -32,6 +32,7 @@ export default class Rossi extends Mate {
       { w: d.peek.w, h: d.peek.h, color: cfg.color, label: cfg.name }).setDepth(90).setVisible(false);
     this.peekZone = scene.add.zone(door.x + door.w / 2, py, Math.max(d.peek.tapW, CONFIG.display.minTap),
       Math.max(d.peek.tapH, CONFIG.display.minTap)).setDepth(95);
+    this.doorHighlight = tapHighlight(scene, door, 91).hoverWith(this.peekZone).setOn(false);
     this.peekZone.on('pointerdown', () => { if (!this.state.over && this.peeking > 0) this.grab(); });
 
     if (!this.present) this.setPresent(false, cfg.text.absent);
@@ -75,6 +76,7 @@ export default class Rossi extends Mate {
     this.peeking = lerp(d.peekSecStart, d.peekSecEnd, this.state.progress);
     this.peek.setVisible(true);
     this.peekZone.setInteractive();
+    this.doorHighlight.setOn(true);
     sfx.play('creak');
   }
 
@@ -82,6 +84,7 @@ export default class Rossi extends Mate {
     this.peeking = 0;
     this.peek.setVisible(false);
     this.peekZone.disableInteractive();
+    this.doorHighlight.setOn(false);
     const d = this.cfg.door;
     this.peekTimer = rand(d.minSec, d.maxSec) * lerp(1, d.rarerMult, this.state.progress);
   }
@@ -115,6 +118,7 @@ export default class Rossi extends Mate {
   introDemo(kind, on) {
     if (kind !== 'self') return super.introDemo(kind, on);
     this.peek.setVisible(on || this.peeking > 0);
+    this.doorHighlight.setOn(on || this.peeking > 0);
   }
 
   onTap() {
@@ -166,6 +170,7 @@ export default class Rossi extends Mate {
   destroy() {
     this.peek.destroy();
     this.peekZone.destroy();
+    this.doorHighlight.destroy();
     super.destroy();
   }
 }

@@ -40,8 +40,10 @@ export const CONFIG = {
     topBar: { h: 34, color: 0x0f3d1f }, // kitty left, pub name (small) centre, clock right
     moodBar: { y: 40, h: 14, pad: 6 }, // full width, just under the top bar
     // Bar and door stand on the floor: their bottom edge (y + h) is where the background's wall meets the floor.
-    bar: { x: 0, y: 104, w: 84, h: 136, counterH: 76 }, // tap the bar = full round (shows "ROUND £x"); shelf of bottles above the counter
-    door: { x: 272, y: 98, w: 67, h: 115, frame: 6 }, // Rossi peeks round it
+    bar: { x: 0, y: 104, w: 84, h: 136, counterH: 76, highlight: { x: 2, y: 122, w: 80, h: 118 } }, // tap the bar = full round (shows "ROUND £x"); shelf of bottles above the counter; highlight = outline round the taps + counter
+    door: { x: 272, y: 98, w: 67, h: 115, frame: 6 }, // Rossi peeks round it (outlined while he does)
+    // Pulsing outline on things you can tap right now (the bar; the door while Rossi peeks).
+    tapHighlight: { color: 0xffd27f, width: 2, radius: 4, alphaMin: 0.2, alphaMax: 0.9, periodSec: 1.4 },
     // Background art is zoomed/shifted so floorY (where the bar meets the floor in the 360x640 processed art)
     // lands on the bar's bottom edge (bar.y + bar.h). Re-measure floorY and bar/door if the background art changes.
     // paintedBar / paintedDoor: the art already shows them, so the game draws only their labels and tap areas
@@ -408,9 +410,7 @@ export const CONFIG = {
     muteOn: 'SOUND: OFF',
     muteOff: 'SOUND: ON',
     howToPlay: 'HOW TO PLAY',
-    bar: 'BAR',
     barHint: 'ROUND',
-    door: 'DOOR',
     kitty: 'KITTY',
     mood: 'MOOD',
     emptyPint: ['Is it no your round?', 'Whose round is it?', "I'm dry here", 'Pint, mate?'],

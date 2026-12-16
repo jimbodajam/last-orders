@@ -49,3 +49,27 @@ export function button(scene, x, y, label, onTap, { w = 220, h = 72, color = D.c
 }
 
 export const pick = (arr) => arr[Math.floor(Math.random() * arr.length)];
+
+/**
+ * Pulsing outline that says "you can tap this" (phones can't hover, so it breathes instead).
+ * box: { x, y, w, h } top-left. Style from CONFIG.layout.tapHighlight. Returns the Graphics, plus:
+ *   setOn(bool)  show + pulse / hide;  flash()  bright blink on tap;  hoverWith(zone)  full on mouse-over.
+ */
+export function tapHighlight(scene, box, depth = 50) {
+  const h = CONFIG.layout.tapHighlight;
+  const g = scene.add.graphics().setDepth(depth);
+  g.lineStyle(h.width + 2, 0x000000, 0.8).strokeRoundedRect(box.x, box.y, box.w, box.h, h.radius);
+  g.lineStyle(h.width, h.color, 1).strokeRoundedRect(box.x, box.y, box.w, box.h, h.radius);
+  const tween = scene.tweens.add({
+    targets: g, alpha: { from: h.alphaMin, to: h.alphaMax }, duration: h.periodSec * 500,
+    yoyo: true, repeat: -1, ease: 'Sine.easeInOut',
+  });
+  g.setOn = (on) => { g.setVisible(on); if (on) tween.resume(); else tween.pause(); return g; };
+  g.flash = () => { g.setAlpha(1); return g; }; // the pulse eases it back down
+  g.hoverWith = (zone) => {
+    zone.on('pointerover', () => { tween.pause(); g.setAlpha(1); });
+    zone.on('pointerout', () => { if (g.visible) tween.resume(); });
+    return g;
+  };
+  return g;
+}

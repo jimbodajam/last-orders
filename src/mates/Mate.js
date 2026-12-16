@@ -33,6 +33,8 @@ export default class Mate {
     this.present = cfg.startsPresent !== false; // false = not arrived / gone home (empty seat)
     this.away = false; // true = temporarily off the table (toilets, shop, wandering, barred)
     this.drinkMult = 1; // subclasses / effects can tweak this
+    this.awayAlpha = 0.3; // body alpha while away (set 1 to keep him fully visible, e.g. wandering)
+    this.walk = null; // active walkBodyTo() move
 
     this.depth = 10 + seat.row * 10;
     this.homeX = seat.x;
@@ -108,7 +110,26 @@ export default class Mate {
     if (this.bubble) this.positionBubble();
   }
 
-  returnToSeat() { this.moveBodyTo(this.homeX, this.homeY); }
+  returnToSeat() { this.walk = null; this.moveBodyTo(this.homeX, this.homeY); }
+
+  /**
+   * Walk the body to (x, y) over `sec` game seconds, then call onDone. Driven by update(dt), not
+   * tweens, so it pauses with the game and fast-sims correctly.
+   */
+  walkBodyTo(x, y, sec, onDone = null) {
+    this.walk = { x0: this.body.x, y0: this.body.y, x, y, t: 0, sec: Math.max(sec, 0.01), onDone };
+  }
+
+  updateWalk(dt) {
+    const w = this.walk;
+    if (!w) return;
+    w.t = Math.min(1, w.t + dt / w.sec);
+    this.moveBodyTo(w.x0 + (w.x - w.x0) * w.t, w.y0 + (w.y - w.y0) * w.t);
+    if (w.t >= 1) {
+      this.walk = null;
+      if (w.onDone) w.onDone();
+    }
+  }
 
   get bodyX() { return this.body.x; }
   get bodyY() { return this.body.y; }
@@ -191,6 +212,7 @@ export default class Mate {
       this.bubbleTimer -= dt;
       if (this.bubbleTimer <= 0) this.clearBubble();
     }
+    this.updateWalk(dt);
     if (!this.atTable) { this.refresh(); return; }
 
     if (!this.isEmpty) {
@@ -215,7 +237,7 @@ export default class Mate {
   /** Redraw pint level, happiness bar, visibility. Cheap; called every frame. */
   refresh() {
     const here = this.present;
-    const dim = this.away ? 0.3 : 1;
+    const dim = this.away ? this.awayAlpha : 1;
     this.body.setVisible(here).setAlpha(dim);
     this.nameTag.setVisible(here).setAlpha(dim);
     this.seatMarker.setVisible(!here);

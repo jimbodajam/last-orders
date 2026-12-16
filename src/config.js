@@ -111,12 +111,173 @@ export const CONFIG = {
 
   // Ordered mate registry. Adding a mate = one module in src/mates/<module>.js + one entry here.
   // Per-mate tuning goes in the entry; the module reads it from this.cfg.
+  // Rates marked "x difficulty" are also multiplied by state.difficulty (the ramp) and by the
+  // state.mult() key named next to them, so results / pub rules / events can push them around.
+  // Titles: { title, line, priority, ...threshold }; the end screen shows the highest priority.
   mates: [
-    { id: 'nick', name: 'Nick', module: 'nick', color: 0xe07a2e, drinkSpeed: 1.0 },
-    { id: 'cameron', name: 'Cameron', module: 'cameron', color: 0x3f7fd9, drinkSpeed: 1.0 },
-    { id: 'hammy', name: 'Hammy', module: 'hammy', color: 0x9c6bd1, drinkSpeed: 1.15 },
-    // startsPresent: false once Rossi's door-catching mechanic exists.
-    { id: 'rossi', name: 'Rossi', module: 'rossi', color: 0x47b39c, drinkSpeed: 0.9, startsPresent: true },
+    {
+      id: 'nick', name: 'Nick', module: 'nick', color: 0xe07a2e, drinkSpeed: 1.0,
+      stink: {
+        start: 0,
+        max: 100,
+        risePerSec: 1.6, // x difficulty x mult('stink'): ~60s to max at 5pm, ~35s by closing
+        linesFrom: 15, // green stink lines appear above this, growing to max
+        high: 60, // "stinky" look; neighbours suffer; group mood drains
+        washMin: 25, // tapping him below this: "I'm fresh!" (or buys a pint if he's dry)
+        neighbourHappinessPerSec: -6,
+        moodPerSecHigh: -0.4,
+        complainEverySec: 4, // a neighbour says "Christ, Nick" this often while he's high
+        maxedMoodPenalty: -18, // one-off hit when he maxes out
+        moodPerSecMaxed: -1.2, // on top of moodPerSecHigh until he's washed
+        washSec: 4, // away at the toilets (pint not drunk)
+        cleanLookSec: 4, // `nick_clean` + sparkle after a wash
+        lineColor: 0x7fe04a,
+      },
+      text: {
+        complain: ['Christ, Nick', 'Is that you, Nick?', 'Mingin', 'Gonnae no, Nick'],
+        maxed: ['ABSOLUTE STATE OF HIM', 'THE HUM!'],
+        maxedFloat: 'STINK OUT!',
+        offToWash: ['Fine, FINE', 'Back in a sec', 'Wash? Me?'],
+        back: ['Fresh as a daisy', 'Smell that', 'Clean as a whistle'],
+        fresh: ["I'm fresh!", 'Lynx Africa, mate'],
+        statWashes: 'Washes',
+        statMaxed: 'Stink-outs',
+      },
+      titles: {
+        valet: { minWashes: 5, title: "Nick's Personal Valet", line: 'Five washes. Get him a sponsor.', priority: 5 },
+        noseBlind: { minMaxed: 2, title: 'Nose Blind', line: 'Let Nick hum twice.', priority: 3 },
+      },
+    },
+    {
+      id: 'cameron', name: 'Cameron', module: 'cameron', color: 0x3f7fd9, drinkSpeed: 1.0,
+      wander: {
+        firstMinSec: 12,
+        firstMaxSec: 20,
+        minSec: 16, // between wanders, / (difficulty x mult('wander'))
+        maxSec: 28,
+        walkSec: 1.2, // walk time each way
+        spot: { x: 183, y: 205 }, // the strangers' table
+        strangers: { dx: 46, w: 36, h: 52, color: 0x777777 },
+        table: { w: 70, h: 18, dy: 30, color: 0x5a3720 },
+      },
+      fight: {
+        max: 100,
+        risePerSec: 8, // while wandering, x difficulty x mult('fightChance'): ~12s to a fight at 5pm
+        decayPerSec: 12, // back at the table
+        showFrom: 1, // "!" shows above this
+        orangeAt: 40,
+        redAt: 70,
+        angryAt: 55, // `cameron_angry` look
+        moodPenalty: -22,
+        scrapSec: 2.2, // dust cloud before the bouncer drags him out
+        bouncerWalkSec: 0.9,
+        powEverySec: 0.45,
+        bouncer: { w: 60, h: 72, color: 0x4a4a4a, standDx: 30 },
+        barredSec: 60,
+        colors: { yellow: '#ffe14a', orange: '#ff9a2e', red: '#ff3b2e' },
+      },
+      text: {
+        wander: ['Back in 5', 'Is that big Davie?', 'Just saying hello'],
+        comeBack: ['Aye aye, coming', 'Was only chatting', 'Alright, alright'],
+        fight: 'FIGHT!',
+        pow: ['POW!', 'BIFF!', 'WALLOP!'],
+        barred: 'BARRED',
+        bouncer: 'BOUNCER',
+        sheepish: ['Sorry lads...', 'Wisnae me', "He started it"],
+        statFights: 'Fights',
+        statRescues: 'Rescues',
+      },
+      titles: {
+        fightClub: { minFights: 2, title: 'Fight Club Promoter', line: 'Two scraps. The bouncer knows your name.', priority: 6 },
+        peacekeeper: { maxFights: 0, minRescues: 3, title: 'UN Peacekeeper', line: 'Cameron never landed a punch.', priority: 3 },
+      },
+    },
+    {
+      id: 'hammy', name: 'Hammy', module: 'hammy', color: 0x9c6bd1, drinkSpeed: 1.15,
+      cigs: {
+        packSize: 20,
+        perSec: 0.3, // x difficulty x mult('cigBurn'): a pack lasts ~65s at 5pm
+        shopAt: 3, // tap him at or below this to send him to the shop
+        shopSec: 5,
+        happinessPerSecOut: -6,
+        moodPerSecOut: -0.8, // agitated with no fags
+        nagEverySec: 3.5,
+        icon: { dx: 36, dy: -14, w: 18, h: 24, color: 0xeeeeee },
+      },
+      sick: {
+        limit: 5, // pints of un-watered bevvy before he boaks (x mult('sickRisk') on intake)
+        soberPerSec: 0.01,
+        waterAt: 0.5, // water glass appears at this fraction of the limit
+        greenAt: 0.65, // `hammy_green` + wobble
+        wobbleDeg: 6,
+        waterSobers: 1.2, // pints knocked off per glass
+        waterCooldownSec: 2.5,
+        moodPenalty: -18,
+        uselessSec: 15, // sat there covered in it, not drinking
+        resetTo: 0.15, // fraction of the limit left after
+        water: { dx: 30, dy: -34, w: 22, h: 32, color: 0x9fd8ff, tap: 64 },
+        splatColor: 0x8fd14f,
+        greenColor: 0x6fa83a, // placeholder block colour when green / sick
+      },
+      text: {
+        needFag: ['Need a fag', 'Gasping here', 'Anyone got a fag?'],
+        offToShop: ['Shop. Back in 5', 'Getting fags'],
+        backFromShop: ['Twenty Regal. Sorted', "That's better"],
+        notNow: ['Leave him', 'Gie him a minute'],
+        water: ['Water? Aye fine', 'Ugh, water', 'Better'],
+        waterFloat: 'WATER',
+        sickFloat: 'BOAK!',
+        sick: ['Oh no', 'Absolute state of him', "He's done it again"],
+        recovered: ["I'm fine. I'm FINE", 'Right, whose round?'],
+        statSick: 'Times sick',
+        statFags: 'Fag runs',
+        statWater: 'Waters',
+      },
+      titles: {
+        splashZone: { minSick: 2, title: 'The Splash Zone', line: 'Hammy was sick twice. Bring a mop.', priority: 6 },
+        waterBoy: { minWater: 6, maxSick: 0, title: 'Water Boy', line: 'Six waters, zero boak.', priority: 3 },
+      },
+    },
+    {
+      id: 'rossi', name: 'Rossi', module: 'rossi', color: 0x47b39c, drinkSpeed: 0.9, startsPresent: false,
+      door: {
+        firstMinSec: 8,
+        firstMaxSec: 14,
+        minSec: 10, // between peeks, x rarerMult by closing, / mult('rossiPeek')
+        maxSec: 18,
+        rarerMult: 1.8,
+        peekSecStart: 1.5, // how long his head is round the door at 5pm...
+        peekSecEnd: 0.9, // ...and at closing
+        peek: { w: 48, h: 64, dx: -8, tapW: 80, tapH: 120 },
+        catchMoodBonus: 15,
+      },
+      jacket: {
+        minSec: 25, // between "I'm off" attempts once he's in, / difficulty
+        maxSec: 40,
+        windowSec: 3, // tap him in this long to sit him down
+        sitMoodBonus: 3,
+        leaveMoodPenalty: -10,
+      },
+      text: {
+        absent: "Aye I'll be there in 20",
+        fake: ['Just leaving now 👍', 'Bus was full', "Something's come up", '10 mins!', 'Is it the usual place?'],
+        captured: 'ROSSI CAPTURED!',
+        arrive: ['Alright lads', 'Told you I was coming', "Mine's a pint"],
+        jacket: ['Right, I better...', 'Might head actually', 'Early one for me'],
+        sit: ['Go on then, one more', 'Fine. ONE more'],
+        leave: 'Early start the morra',
+        statCaptured: 'Captured',
+        statWalkouts: 'Walkouts',
+        statAtClosing: 'At closing',
+        yes: 'Yes',
+        no: 'No',
+      },
+      titles: {
+        whisperer: { title: 'Rossi Whisperer', line: 'Rossi was there at closing. A Christmas miracle.', priority: 7 },
+        noShow: { title: 'Rossi: No Show', line: 'Rossi never appeared. Classic.', priority: 8 },
+        revolvingDoor: { minWalkouts: 2, title: 'Revolving Door', line: 'Rossi left twice. Lock the door next time.', priority: 4 },
+      },
+    },
   ],
 
   // Pubs are level objects. MVP = a crawl of length 1.

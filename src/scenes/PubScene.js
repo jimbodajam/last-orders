@@ -112,6 +112,7 @@ export default class PubScene extends Phaser.Scene {
 
   floatText(x, y, str, color = C.text) {
     const t = pixelText(this, x, y, str, 'medium', { color, stroke: '#000', strokeThickness: 4 }).setDepth(170);
+    t.x = Math.max(t.width / 2 + 4, Math.min(this.scale.width - t.width / 2 - 4, x)); // keep it on screen
     this.tweens.add({ targets: t, y: y - 40, alpha: 0, duration: 900, onComplete: () => t.destroy() });
   }
 

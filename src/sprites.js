@@ -6,6 +6,8 @@
 //
 // Game code draws objects with spriteOrPlaceholder() and never adds a sprite key directly.
 
+import { CONFIG } from './config.js';
+
 // key -> URL. eager '?url' glob: Vite resolves each file to a URL (dev and build alike),
 // so nothing is fetched that doesn't exist. (Vite also copies public/ as-is, so a built
 // sprite ships twice; they're tiny, and the hashed copy is the one used: cache-busted.)
@@ -40,7 +42,8 @@ const stateOf = (key) => {
  *   (whole-number scale when it's bigger than 1, so pixels stay square).
  * Supports setPosition / setVisible / setAlpha / setDepth / destroy, plus:
  *   setSpriteKey(key)  swap state art (e.g. 'nick_idle' -> 'nick_stinky'); a missing
- *                      file keeps the placeholder, its label showing the state.
+ *                      file falls back to '<id>_idle' tinted by CONFIG.spriteFallbackTints,
+ *                      else keeps the placeholder, its label showing the state.
  *   setLabel(text), setPlaceholderColor(0xRRGGBB), setSpriteTint(0xRRGGBB | null)
  *   isPlaceholder()    true when no real sprite is showing
  */
@@ -57,6 +60,12 @@ export function spriteOrPlaceholder(scene, x, y, key, fallback) {
 
   let baseLabel = label;
   let currentKey = null;
+  let fallbackTint = null; // tint used when a missing state falls back to '<id>_idle'
+  let explicitTint = null; // tint set by setSpriteTint() (wins over fallbackTint)
+  const applyTint = () => {
+    const t = explicitTint ?? fallbackTint;
+    if (t == null) img.clearTint(); else img.setTint(t);
+  };
 
   const refreshLabel = () => {
     const st = showState ? stateOf(currentKey) : '';
@@ -65,8 +74,20 @@ export function spriteOrPlaceholder(scene, x, y, key, fallback) {
 
   c.setSpriteKey = (k) => {
     currentKey = k;
-    if (hasSprite(scene, k)) {
-      img.setTexture(k).setVisible(true);
+    // Missing state art ('nick_stinky') falls back to that mate's idle art, tinted per state.
+    let tex = k;
+    fallbackTint = null;
+    if (!hasSprite(scene, k) && k) {
+      const [id, ...rest] = k.split('_');
+      const state = rest.join('_');
+      if (state !== 'idle' && hasSprite(scene, `${id}_idle`)) {
+        tex = `${id}_idle`;
+        fallbackTint = CONFIG.spriteFallbackTints?.[state] ?? null;
+      }
+    }
+    if (hasSprite(scene, tex)) {
+      img.setTexture(tex).setVisible(true);
+      applyTint();
       const s = scale ?? (() => {
         const fit = Math.min(w / img.width, h / img.height);
         return fit >= 1 ? Math.floor(fit) : fit;
@@ -84,7 +105,7 @@ export function spriteOrPlaceholder(scene, x, y, key, fallback) {
   };
   c.setLabel = (t) => { baseLabel = t; refreshLabel(); return c; };
   c.setPlaceholderColor = (col) => { rect.setFillStyle(col); return c; };
-  c.setSpriteTint = (t) => { if (t == null) img.clearTint(); else img.setTint(t); return c; };
+  c.setSpriteTint = (t) => { explicitTint = t ?? null; applyTint(); return c; };
   c.isPlaceholder = () => !img.visible;
 
   c.setSpriteKey(key);

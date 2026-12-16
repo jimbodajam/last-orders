@@ -103,6 +103,15 @@ export const CONFIG = {
 
   // Sickness: shared by every mate (Mate base). Risk = drunk / limit, where drunk rises with the
   // bevvy he sips x his CONFIG.mates `sickProne` (default 1) x mult('sickRisk').
+  // When a mate has idle art but not this state's art, the idle sprite is shown with this tint.
+  spriteFallbackTints: {
+    stinky: 0xc8e070, // yellowy-green
+    angry: 0xff8a8a, // red-faced
+    jacket: 0xc8c8e8, // cold blue, coat on
+    green: 0x9fe07a,
+    sick: 0x9fe07a,
+  },
+
   sick: {
     limit: 5, // pints of bevvy before he boaks
     soberPerSec: 0.01,

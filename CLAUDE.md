@@ -23,3 +23,6 @@ Phaser 3 + Vite, plain JavaScript (ES modules). Static site, deployed to GitHub 
 
 ## Git
 Work on your own branch; commit with clear messages; open a PR to `main` when done. Don't push to `main` directly.
+
+## Mate looks (for sprites / placeholder hints)
+Reference photos are in `public/images/` (gitignored, never commit or deploy them). Nick: ginger. Cameron: short. Hammy: bigger build, shaved head. Rossi: TBC.

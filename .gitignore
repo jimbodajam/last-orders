@@ -3,3 +3,5 @@ dist/
 .DS_Store
 *.log
 sprites_raw/
+# Reference photos of the mates: never commit or deploy
+public/images/

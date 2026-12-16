@@ -90,6 +90,36 @@ export const CONFIG = {
     drinkingPerSec: 3,
   },
 
+  // Sickness: shared by every mate (Mate base). Risk = drunk / limit, where drunk rises with the
+  // bevvy he sips x his CONFIG.mates `sickProne` (default 1) x mult('sickRisk').
+  sick: {
+    limit: 5, // pints of bevvy before he boaks
+    soberPerSec: 0.01,
+    greenAt: 0.65, // green + wobble; tapping him now sends him out for fresh air
+    wobbleDeg: 6,
+    greenBubbleEverySec: 6, // someone remarks on it this often while he's green
+    freshAirSec: 4, // away outside, pint paused
+    freshAirSobers: 1.8, // pints knocked off his risk on return
+    moodPenalty: -18,
+    uselessSec: 15, // sat there covered in it, not drinking
+    resetTo: 0.15, // fraction of the limit left after
+    greenColor: 0x6fa83a, // placeholder block colour when green / sick
+    tint: 0x9fe07a, // real sprite tint when he has no <id>_green / <id>_sick art
+    splatColor: 0x8fd14f,
+    text: {
+      green: ['Gonnae no', 'Absolute state of him', "He's gone green", 'Get him outside'],
+      freshAir: ['Fresh air. Aye', 'Just need a minute'],
+      back: ['Better', 'Right as rain'],
+      sickFloat: 'BOAK!',
+      react: ['Oh no', 'Absolute state of him', 'Ya clown'],
+      notNow: ['Leave him', 'Gie him a minute'],
+      recovered: ["I'm fine. I'm FINE", 'Right, whose round?'],
+      stat: 'Times sick',
+    },
+    // {name} is replaced with the mate's name.
+    title: { minSick: 2, title: 'The Splash Zone: {name}', line: '{name} was sick {n} times. Bring a mop.', priority: 6 },
+  },
+
   // Difficulty factor rises across the round: start -> end, shaped by curve (1 = linear, >1 = late spike).
   // Mates multiply their own rates by state.difficulty.
   ramp: { start: 1.0, end: 1.8, curve: 1.3 },
@@ -116,7 +146,7 @@ export const CONFIG = {
   // Titles: { title, line, priority, ...threshold }; the end screen shows the highest priority.
   mates: [
     {
-      id: 'nick', name: 'Nick', module: 'nick', color: 0xe07a2e, drinkSpeed: 1.0, // average
+      id: 'nick', name: 'Nick', module: 'nick', color: 0xe07a2e, drinkSpeed: 1.0, sickProne: 1, // average
       stink: {
         start: 0,
         max: 100,
@@ -149,7 +179,7 @@ export const CONFIG = {
       },
     },
     {
-      id: 'cameron', name: 'Cameron', module: 'cameron', color: 0x3f7fd9, drinkSpeed: 0.7, // slow drinker
+      id: 'cameron', name: 'Cameron', module: 'cameron', color: 0x3f7fd9, drinkSpeed: 0.7, sickProne: 1, // slow drinker
       wander: {
         firstMinSec: 12,
         firstMaxSec: 20,
@@ -193,7 +223,7 @@ export const CONFIG = {
       },
     },
     {
-      id: 'hammy', name: 'Hammy', module: 'hammy', color: 0x9c6bd1, drinkSpeed: 1.3, // fast drinker
+      id: 'hammy', name: 'Hammy', module: 'hammy', color: 0x9c6bd1, drinkSpeed: 1.3, sickProne: 1, // fast drinker
       cigs: {
         packSize: 20,
         perSec: 0.3, // x difficulty x mult('cigBurn'): a pack lasts ~65s at 5pm
@@ -204,42 +234,18 @@ export const CONFIG = {
         nagEverySec: 3.5,
         icon: { dx: 36, dy: -14, w: 18, h: 24, color: 0xeeeeee },
       },
-      sick: {
-        limit: 5, // pints of un-watered bevvy before he boaks (x mult('sickRisk') on intake)
-        soberPerSec: 0.01,
-        waterAt: 0.5, // water glass appears at this fraction of the limit
-        greenAt: 0.65, // `hammy_green` + wobble
-        wobbleDeg: 6,
-        waterSobers: 1.2, // pints knocked off per glass
-        waterCooldownSec: 2.5,
-        moodPenalty: -18,
-        uselessSec: 15, // sat there covered in it, not drinking
-        resetTo: 0.15, // fraction of the limit left after
-        water: { dx: 30, dy: -34, w: 22, h: 32, color: 0x9fd8ff, tap: 64 },
-        splatColor: 0x8fd14f,
-        greenColor: 0x6fa83a, // placeholder block colour when green / sick
-      },
       text: {
         needFag: ['Need a fag', 'Gasping here', 'Anyone got a fag?'],
         offToShop: ['Shop. Back in 5', 'Getting fags'],
         backFromShop: ['Twenty Regal. Sorted', "That's better"],
-        notNow: ['Leave him', 'Gie him a minute'],
-        water: ['Water? Aye fine', 'Ugh, water', 'Better'],
-        waterFloat: 'WATER',
-        sickFloat: 'BOAK!',
-        sick: ['Oh no', 'Absolute state of him', "He's done it again"],
-        recovered: ["I'm fine. I'm FINE", 'Right, whose round?'],
-        statSick: 'Times sick',
         statFags: 'Fag runs',
-        statWater: 'Waters',
       },
       titles: {
-        splashZone: { minSick: 2, title: 'The Splash Zone', line: 'Hammy was sick twice. Bring a mop.', priority: 6 },
-        waterBoy: { minWater: 6, maxSick: 0, title: 'Water Boy', line: 'Six waters, zero boak.', priority: 3 },
+        fagMule: { minRuns: 6, title: 'Fag Mule', line: 'Six trips to the shop for Hammy.', priority: 2 },
       },
     },
     {
-      id: 'rossi', name: 'Rossi', module: 'rossi', color: 0x47b39c, drinkSpeed: 1.3, startsPresent: false, // fast drinker
+      id: 'rossi', name: 'Rossi', module: 'rossi', color: 0x47b39c, drinkSpeed: 1.3, sickProne: 1, startsPresent: false, // fast drinker
       door: {
         firstMinSec: 8,
         firstMaxSec: 14,

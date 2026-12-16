@@ -2,7 +2,9 @@
 // areas, speech bubbles, away/absent state. A mate module (src/mates/<id>.js) extends this and adds
 // only its own meter + tap behaviour, overriding the hooks marked HOOK below.
 import { CONFIG } from '../config.js';
-import { spriteOrPlaceholder } from '../sprites.js';
+import { spriteOrPlaceholder, hasSprite } from '../sprites.js';
+import { sfx } from '../sfx.js';
+import { burst } from '../fx.js';
 import { pixelText, pick } from '../ui.js';
 
 const L = CONFIG.layout;
@@ -35,6 +37,15 @@ export default class Mate {
     this.drinkMult = 1; // subclasses / effects can tweak this
     this.awayAlpha = 0.3; // body alpha while away (set 1 to keep him fully visible, e.g. wandering)
     this.walk = null; // active walkBodyTo() move
+    // Sickness (shared): see updateSick()
+    this.drunk = 0; // pints of bevvy towards being sick (risk = drunk / CONFIG.sick.limit)
+    this.sickCount = 0;
+    this.freshAirTimer = 0;
+    this.uselessTimer = 0;
+    this.greenBubbleTimer = 0;
+    this.sickState = null; // null | 'green' | 'sick'
+    this.ownLook = 'idle'; // look the mate module asked for (sick looks override it)
+    this.stain = null;
 
     this.depth = 10 + seat.row * 10;
     this.homeX = seat.x;
@@ -84,7 +95,7 @@ export default class Mate {
     // Tap zones (never smaller than minTap). Body -> onTap(); pint -> onPintTap().
     this.bodyZone = s.add.zone(this.homeX, this.homeY, Math.max(L.mate.w + 16, tap), Math.max(L.mate.h - 8, tap))
       .setInteractive().setDepth(this.depth + 5);
-    this.bodyZone.on('pointerdown', () => { if (!this.state.over) this.onTap(); });
+    this.bodyZone.on('pointerdown', () => this.handleBodyTap());
     this.pintZone = s.add.zone(px, py + 4, tap, tap).setInteractive().setDepth(this.depth + 6);
     this.pintZone.on('pointerdown', () => { if (!this.state.over) this.onPintTap(); });
 
@@ -100,7 +111,22 @@ export default class Mate {
   spriteKey(state) { return `${this.id}_${state}`; }
 
   /** Swap body art, e.g. this.setLook('stinky') -> '<id>_stinky'. Falls back to the block. */
-  setLook(state) { this.body.setSpriteKey(this.spriteKey(state)); }
+  setLook(state) {
+    this.ownLook = state;
+    this.applyLook();
+  }
+
+  /**
+   * Shows ownLook, unless he's green / sick: then `<id>_green` / `<id>_sick` art if it exists,
+   * else his own look tinted green (placeholder block goes green).
+   */
+  applyLook() {
+    const sick = this.sickState;
+    const hasArt = sick && hasSprite(this.scene, this.spriteKey(sick));
+    this.body.setSpriteKey(this.spriteKey(hasArt ? sick : this.ownLook));
+    this.body.setPlaceholderColor(sick ? CONFIG.sick.greenColor : this.cfg.color);
+    this.body.setSpriteTint(sick && !hasArt ? CONFIG.sick.tint : null);
+  }
 
   /** Move the body (and its tap zone, name, bubble) somewhere else, e.g. the door or another table. */
   moveBodyTo(x, y) {
@@ -213,8 +239,13 @@ export default class Mate {
       if (this.bubbleTimer <= 0) this.clearBubble();
     }
     this.updateWalk(dt);
-    if (!this.atTable) { this.refresh(); return; }
+    const bevvyBefore = this.bevvy;
+    if (this.atTable) this.updateDrinking(dt);
+    this.updateSick(dt, this.bevvy - bevvyBefore);
+    this.refresh();
+  }
 
+  updateDrinking(dt) {
     if (!this.isEmpty) {
       const rate = (this.cfg.drinkSpeed ?? 1) * this.drinkMult * this.state.difficulty * this.state.mult('drinkSpeed');
       const sip = Math.min(this.pint, (dt / CONFIG.pints.drainSec) * rate);
@@ -231,7 +262,98 @@ export default class Mate {
       this.changeHappiness(CONFIG.happiness.emptyPerSec * dt);
       if (this.isNeglected && !this.bubble) this.say(pick(CONFIG.text.emptyPint), null);
     }
-    this.refresh();
+  }
+
+  // ---------------------------------------------------------------- sickness (every mate)
+  // Risk rises with the bevvy he sips. Green = wobble + a tap sends him out for fresh air (this
+  // overrides his own tap). Risk 1 = sick on himself: splat, mood hit, useless for a while.
+
+  get sickRisk() { return this.drunk / CONFIG.sick.limit; }
+  get freshAir() { return this.freshAirTimer > 0; }
+  get useless() { return this.uselessTimer > 0; }
+  /** Green and at the table: a tap now sends him outside. */
+  get isGreen() { return this.atTable && !this.useless && this.sickRisk >= CONFIG.sick.greenAt; }
+
+  updateSick(dt, sipped) {
+    const k = CONFIG.sick;
+    this.drunk += Math.max(0, sipped) * (this.cfg.sickProne ?? 1) * this.state.mult('sickRisk');
+    if (this.freshAir) {
+      this.freshAirTimer -= dt;
+      if (this.freshAirTimer <= 0) this.backFromFreshAir();
+    } else if (this.useless) {
+      this.uselessTimer -= dt;
+      if (this.uselessTimer <= 0) this.recoverFromSick();
+    } else if (this.atTable) {
+      this.drunk = Math.max(0, this.drunk - k.soberPerSec * dt);
+      if (this.sickRisk >= 1) this.beSick();
+      else if (this.isGreen) {
+        this.greenBubbleTimer -= dt;
+        if (this.greenBubbleTimer <= 0) {
+          const near = this.neighbours().filter((m) => m.atTable);
+          (near.length ? pick(near) : this).say(pick(k.text.green), 1.6);
+          this.greenBubbleTimer = k.greenBubbleEverySec;
+        }
+      } else this.greenBubbleTimer = 0; // remark straight away next time he turns
+    }
+    this.body.setAngle(this.isGreen ? Math.sin(this.scene.time.now / 160) * k.wobbleDeg : 0);
+    const sickState = this.useless ? 'sick' : this.isGreen ? 'green' : null;
+    if (sickState !== this.sickState) {
+      this.sickState = sickState;
+      this.applyLook();
+    }
+    if (this.stain) this.stain.setVisible(this.present && this.useless);
+  }
+
+  sendForFreshAir() {
+    const k = CONFIG.sick;
+    this.freshAirTimer = k.freshAirSec;
+    this.setAway(true);
+    sfx.play('tap');
+    this.say(pick(k.text.freshAir), k.freshAirSec);
+  }
+
+  backFromFreshAir() {
+    this.freshAirTimer = 0;
+    this.drunk = Math.max(0, this.drunk - CONFIG.sick.freshAirSobers);
+    this.setAway(false);
+    this.say(pick(CONFIG.sick.text.back), 1.4);
+  }
+
+  beSick() {
+    const k = CONFIG.sick;
+    this.sickCount++;
+    this.uselessTimer = k.uselessSec;
+    this.drunk = k.limit * k.resetTo;
+    this.awayAlpha = 1; // stays in his seat, covered in it
+    this.setAway(true);
+    this.clearBubble();
+    sfx.play('splash');
+    this.state.changeMood(k.moodPenalty);
+    this.scene.cameras.main.shake(250, 0.008);
+    burst(this.scene, this.homeX, this.homeY - 8, { colors: [k.splatColor, 0xc8e86a, 0x6fae3a], count: 16, radius: 50, size: 7, duration: 800 });
+    this.scene.floatText?.(this.homeX, this.homeY - 50, k.text.sickFloat, '#8fd14f');
+    if (!this.stain) this.stain = this.scene.add.graphics().setDepth(this.depth + 2);
+    const g = this.stain.clear();
+    g.fillStyle(k.splatColor, 0.9);
+    for (const [x, y, r] of [[0, 4, 10], [-12, 14, 7], [10, 16, 8], [-4, 24, 6], [14, 2, 5], [-16, 0, 4]]) {
+      g.fillCircle(this.homeX + x, this.homeY + y, r);
+    }
+    for (const m of this.neighbours().filter((n) => n.atTable)) m.say(pick(k.text.react), 2);
+  }
+
+  recoverFromSick() {
+    this.uselessTimer = 0;
+    this.awayAlpha = 0.3;
+    this.setAway(false);
+    this.say(pick(CONFIG.sick.text.recovered), 1.6);
+  }
+
+  /** Body tap router: being sick / green beats the mate's own tap action. */
+  handleBodyTap() {
+    if (this.state.over) return;
+    if (this.present && this.useless) return this.say(pick(CONFIG.sick.text.notNow), 1.2);
+    if (this.isGreen) return this.sendForFreshAir();
+    this.onTap();
   }
 
   /** Redraw pint level, happiness bar, visibility. Cheap; called every frame. */
@@ -278,19 +400,28 @@ export default class Mate {
    * HOOK: end-screen stats. Return [{ key, label, value }]. Subclasses append to super.getStats().
    */
   getStats() {
-    return [{ key: 'pints', label: 'Pints', value: this.pintsDrunk }];
+    return [
+      { key: 'pints', label: 'Pints', value: this.pintsDrunk },
+      { key: 'sick', label: CONFIG.sick.text.stat, value: this.sickCount },
+    ];
   }
 
   /**
    * HOOK: banter titles earned this round, given this mate's getStats() output and the shared state.
    * Return [{ title, line, priority }]; the end screen shows the highest priority ones.
+   * Subclasses start from super.getTitles(stats, state) (shared Splash Zone title).
    */
   getTitles(stats, state) {
-    return [];
+    const t = CONFIG.sick.title;
+    const sick = stats.find((s) => s.key === 'sick')?.value ?? 0;
+    if (sick < t.minSick) return [];
+    const fill = (str) => str.replaceAll('{name}', this.name).replaceAll('{n}', String(sick));
+    return [{ title: fill(t.title), line: fill(t.line), priority: t.priority }];
   }
 
   destroy() {
     this.clearBubble();
+    if (this.stain) this.stain.destroy();
     for (const o of [this.body, this.nameTag, this.glass, this.beer, this.foam, this.happyBg, this.happyFill,
       this.bodyZone, this.pintZone, this.seatMarker]) o.destroy();
   }

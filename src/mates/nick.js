@@ -131,13 +131,14 @@ export default class Nick extends Mate {
     ];
   }
 
-  getTitles(stats) {
+  getTitles(stats, state) {
     const v = Object.fromEntries(stats.map((s) => [s.key, s.value]));
     const T = this.cfg.titles;
     const out = [];
+    const shared = super.getTitles(stats, state);
     if (v.washes >= T.valet.minWashes) out.push(T.valet);
     if (v.stinkMaxed >= T.noseBlind.minMaxed) out.push(T.noseBlind);
-    return out.map(({ title, line, priority }) => ({ title, line, priority }));
+    return [...shared, ...out.map(({ title, line, priority }) => ({ title, line, priority }))];
   }
 
   destroy() {

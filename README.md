@@ -60,7 +60,6 @@ All characters and props are 64×64; backgrounds are 360×640 (portrait).
 | `dev_laptop.png` | The developer, hunched over a glowing laptop, flat pint beside him |
 | `pint_full.png` | Full pint |
 | `pint_empty.png` | Empty pint glass |
-| `water.png` | Glass of water |
 | `cig_pack.png` | Packet of cigs |
 | `coin.png` | Coin / note for the chip-in |
 | `pub_background.png` | **Background, 360×640.** Cosy Scottish pub at Christmas, tinsel, bar on one side, door on the other. Default for every pub. |
@@ -141,7 +140,6 @@ Props and others use the same style but swap the character part of the template:
 | `dev_laptop.png` | man in his 30s hunched alone over a glowing laptop, screen light on his face, a flat half-drunk pint beside him (use the developer's photo) |
 | `pint_full.png` | single full pint glass of lager with a white head, no character |
 | `pint_empty.png` | single empty pint glass with a bit of foam left, no character |
-| `water.png` | single tall glass of water with ice, no character |
 | `cig_pack.png` | single packet of cigarettes, no character |
 | `coin.png` | single gold pound coin with a little shine, no character |
 | `pizza_box.png` | single closed pizza box, no character |

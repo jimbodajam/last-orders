@@ -239,7 +239,7 @@ export const CONFIG = {
       },
     },
     {
-      id: 'rossi', name: 'Rossi', module: 'rossi', color: 0x47b39c, drinkSpeed: 1.3, // fast drinker startsPresent: false,
+      id: 'rossi', name: 'Rossi', module: 'rossi', color: 0x47b39c, drinkSpeed: 1.3, startsPresent: false, // fast drinker
       door: {
         firstMinSec: 8,
         firstMaxSec: 14,

@@ -184,7 +184,7 @@ The game draws the beer over this glass, so keep it a clear, see-through empty g
 ```
 
 ### street_walk.png
-The walk between pubs. In use: the mates walk along the wall top (); re-measure it if this is regenerated.
+The walk between pubs. In use: the mates walk along the wall top (`CONFIG.crawl.walk.artStreetY`); re-measure it if this is regenerated.
 ```text
 16-bit pixel art background, portrait 9:16, same style as the reference image, snowy Edinburgh street at night near Tynecastle, front-on view. Top half: a row of sandstone tenements with warm lit windows, a couple of glowing street lamps, a small lit pub sign, snow on the roofs, falling snow. Exactly halfway down the image a low snow-topped stone wall runs straight across the full width; below the wall, a dark wet road with snow at the edges fills the bottom half. Nothing else in the bottom half. No people, no cars, no text, chunky outlines, limited palette
 ```

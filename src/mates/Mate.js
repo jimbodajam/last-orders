@@ -48,8 +48,13 @@ export default class Mate {
     this.stain = null;
 
     this.depth = 10 + seat.row * 10;
+    // Body box: CONFIG.layout.mate scaled by the seat (crowded rows shrink it). Use bodyW / bodyH
+    // for anything placed relative to the body (bubbles, meters, icons).
+    this.size = seat.scale ?? 1;
+    this.bodyW = Math.round(L.mate.w * this.size);
+    this.bodyH = Math.round(L.mate.h * this.size);
     this.homeX = seat.x;
-    this.homeY = seat.y + L.mate.offsetY;
+    this.homeY = seat.y + L.mate.bottom - this.bodyH / 2;
     this.build();
     this.refresh();
   }
@@ -63,13 +68,13 @@ export default class Mate {
 
     // Body (real sprite `<id>_idle` if present, else coloured block)
     this.body = spriteOrPlaceholder(s, this.homeX, this.homeY, this.spriteKey('idle'), {
-      w: L.mate.w,
-      h: L.mate.h,
+      w: this.bodyW,
+      h: this.bodyH,
       color: this.cfg.color,
       label: '',
-      scale: L.mate.spriteScale,
+      scale: L.mate.spriteScale * this.size,
     }).setDepth(this.depth);
-    this.nameTag = pixelText(s, this.homeX, this.homeY - L.mate.h / 2 + 8, this.name.toUpperCase(), 'small', {
+    this.nameTag = pixelText(s, this.homeX, this.homeY - this.bodyH / 2 + 8, this.name.toUpperCase(), 'small', {
       color: '#ffffff',
       backgroundColor: '#000000aa',
       padding: { x: 2, y: 1 },
@@ -94,7 +99,7 @@ export default class Mate {
       .setOrigin(0, 0.5).setDepth(this.depth + 4);
 
     // Tap zones (never smaller than minTap). Body -> onTap(); pint -> onPintTap().
-    this.bodyZone = s.add.zone(this.homeX, this.homeY, Math.max(L.mate.w + 16, tap), Math.max(L.mate.h - 8, tap))
+    this.bodyZone = s.add.zone(this.homeX, this.homeY, Math.max(this.bodyW + 16, tap), Math.max(this.bodyH - 8, tap))
       .setInteractive().setDepth(this.depth + 5);
     this.bodyZone.on('pointerdown', () => this.handleBodyTap());
     this.pintZone = s.add.zone(px, py + 4, tap, tap).setInteractive().setDepth(this.depth + 6);
@@ -132,7 +137,7 @@ export default class Mate {
   /** Move the body (and its tap zone, name, bubble) somewhere else, e.g. the door or another table. */
   moveBodyTo(x, y) {
     this.body.setPosition(x, y);
-    this.nameTag.setPosition(x, y - L.mate.h / 2 + 8);
+    this.nameTag.setPosition(x, this.bodyTop + 8);
     this.bodyZone.setPosition(x, y);
     if (this.bubble) this.positionBubble();
   }
@@ -160,6 +165,10 @@ export default class Mate {
 
   get bodyX() { return this.body.x; }
   get bodyY() { return this.body.y; }
+  /** Top edge of the body box (heads, bubbles, coins, meters hang off this). */
+  get bodyTop() { return this.body.y - (this.bodyH * this.body.scaleY) / 2; }
+  /** Body box width as drawn (a module may shrink the body, e.g. Cameron across the room). */
+  get bodyDrawW() { return this.bodyW * this.body.scaleX; }
 
   // ---------------------------------------------------------------- speech bubbles
 
@@ -183,7 +192,8 @@ export default class Mate {
     if (!this.bubble) return;
     const w = this.bubble.width;
     const x = clamp(this.body.x, w / 2 + 4, CONFIG.display.width - w / 2 - 4);
-    this.bubble.setPosition(x, this.body.y + L.bubble.offsetY + L.mate.h / 2);
+    // Empty seat (e.g. Rossi's "there in 20"): sit it in the seat, clear of the table in front.
+    this.bubble.setPosition(x, this.present ? this.bodyTop + L.bubble.dy : this.homeY + L.bubble.emptyDy);
   }
 
   clearBubble() {
@@ -385,6 +395,24 @@ export default class Mate {
   /** HOOK: tap on the pint glass. Default: buy a pint if it's empty. */
   onPintTap() {
     if (this.atTable && this.isEmpty) this.scene.buyPint(this);
+  }
+
+  /**
+   * HOOK: one-time intro (src/intro.js) fakes a look for its step while the game is paused.
+   * kind: 'empty' (dry pint) | 'green' (about to boak) | 'self' (the module's own thing).
+   * on = false puts everything back. Override for 'self' and call super for the rest.
+   */
+  introDemo(kind, on) {
+    if (kind === 'empty') {
+      if (on) this.demoPint = this.pint;
+      this.pint = on ? 0 : this.demoPint ?? 1;
+      this.refresh();
+      this.glass.setAlpha(1);
+    } else if (kind === 'green') {
+      this.sickState = on ? 'green' : null;
+      this.applyLook();
+      this.body.setAngle(on ? CONFIG.sick.wobbleDeg : 0);
+    }
   }
 
   /** HOOK: called after he gets a fresh pint (single or round). */

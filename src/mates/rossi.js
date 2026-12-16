@@ -111,6 +111,12 @@ export default class Rossi extends Mate {
     this.say(pick(this.cfg.text.jacket), null);
   }
 
+  /** Intro: his head round the door (no timer, no tap) while the step is up. */
+  introDemo(kind, on) {
+    if (kind !== 'self') return super.introDemo(kind, on);
+    this.peek.setVisible(on || this.peeking > 0);
+  }
+
   onTap() {
     if (!this.present) return;
     if (this.jacketWindow > 0) return this.sitDown();

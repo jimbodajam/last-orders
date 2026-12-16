@@ -9,8 +9,6 @@ import { sfx } from '../sfx.js';
 import { spriteOrPlaceholder } from '../sprites.js';
 import { rand } from '../fx.js';
 
-const L = CONFIG.layout;
-
 export default class Cameron extends Mate {
   constructor(scene, cfg, seat, state) {
     super(scene, cfg, seat, state);
@@ -92,7 +90,10 @@ export default class Cameron extends Mate {
     const col = red ? f.colors.red : this.meter >= f.orangeAt ? f.colors.orange : f.colors.yellow;
     const pulse = red ? 1 + 0.15 * Math.abs(Math.sin(this.scene.time.now / 90)) : 1;
     this.bang.setColor(col).setScale((0.8 + 0.6 * (this.meter / f.max)) * pulse);
-    this.bang.setPosition(this.bodyX + L.mate.w / 2 + 2, this.bodyY - L.mate.h / 2 - 4);
+    // Top-right corner of his body box, by his head (kept on screen).
+    const k = this.body.scaleY * this.size;
+    const bx = Math.min(this.bodyX + this.bodyDrawW / 2 - 14 * k, CONFIG.display.width - 14);
+    this.bang.setPosition(bx, this.bodyTop + 24 * k);
   }
 
   wanderOff() {
@@ -101,6 +102,7 @@ export default class Cameron extends Mate {
     this.awayAlpha = 1; // he's off at another table, not dimmed
     this.setAway(true);
     this.say(pick(this.cfg.text.wander), 1.5);
+    this.body.setScale(w.bodyScale); // smaller across the room, so the strangers stay in view
     this.walkBodyTo(w.spot.x, w.spot.y, w.walkSec);
   }
 
@@ -117,6 +119,8 @@ export default class Cameron extends Mate {
     sfx.play('tap');
     this.say(pick(this.cfg.text.comeBack), 1.5);
     this.walkBodyTo(this.homeX, this.homeY, w.walkSec, () => {
+      this.body.setScale(1);
+      this.moveBodyTo(this.homeX, this.homeY);
       this.awayAlpha = 0.3;
       this.setAway(false);
       this.nextWander = rand(w.minSec, w.maxSec);
@@ -144,7 +148,7 @@ export default class Cameron extends Mate {
   updateFight(dt) {
     const f = this.cfg.fight;
     const w = this.cfg.wander;
-    const d = L.door;
+    const d = CONFIG.layout.door;
     this.fightTimer -= dt;
     if (this.fightPhase === 'scrap') {
       // Dust cloud jiggles, POW! words flash
@@ -186,6 +190,7 @@ export default class Cameron extends Mate {
         this.fighting = false;
         this.meter = 0;
         this.barredTimer = f.barredSec;
+        this.body.setScale(1);
         this.returnToSeat();
         this.awayAlpha = 0.3;
         this.away = false;

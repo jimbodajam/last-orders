@@ -37,8 +37,8 @@ export class DevCameo {
     this.bubble = pixelText(this.scene, 0, 0, T.devLines[i], 'small', {
       color: C.bubbleText, backgroundColor: C.bubble, padding: { x: 6, y: 6 }, align: 'left',
       wordWrap: { width: d.bubbleWrap },
-    }).setOrigin(1, 0.5).setDepth(170);
-    this.bubble.setPosition(d.x - d.w / 2 - 8, d.y); // to his left, clear of the tutorial hint
+    }).setOrigin(0, 0.5).setDepth(170);
+    this.bubble.setPosition(d.x + d.w / 2 + 8, d.y); // to his right (he sits at the end of the bar)
     this.bubbleLeft = CONFIG.layout.bubble.sec;
   }
 

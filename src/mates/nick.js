@@ -7,8 +7,6 @@ import { pick } from '../ui.js';
 import { sfx } from '../sfx.js';
 import { sparkle } from '../fx.js';
 
-const L = CONFIG.layout;
-
 export default class Nick extends Mate {
   constructor(scene, cfg, seat, state) {
     super(scene, cfg, seat, state);
@@ -78,13 +76,13 @@ export default class Nick extends Mate {
     if (!this.atTable || this.stink < k.linesFrom) return;
     const f = (this.stink - k.linesFrom) / (k.max - k.linesFrom);
     const n = 1 + Math.round(f * 2);
-    const h = 10 + 34 * f;
+    const h = (10 + 34 * f) * this.size;
     const amp = 2 + 4 * f;
     const t = this.scene.time.now / 180;
-    const top = this.bodyY - L.mate.h / 2 - 2;
+    const top = this.bodyTop + this.cfg.stink.linesDy * this.size; // from the top of his head, upwards
     g.lineStyle(2 + Math.round(f * 2), k.lineColor, 0.45 + 0.5 * f);
     for (let i = 0; i < n; i++) {
-      const x0 = this.bodyX + (i - (n - 1) / 2) * 16;
+      const x0 = this.bodyX + (i - (n - 1) / 2) * 18 * this.size;
       g.beginPath();
       for (let s = 0; s <= 8; s++) {
         const y = top - (h * s) / 8;
@@ -94,6 +92,15 @@ export default class Nick extends Mate {
       }
       g.strokePath();
     }
+  }
+
+  /** Intro: show him at full hum (lines + stinky look) while the step is up. */
+  introDemo(kind, on) {
+    if (kind !== 'self') return super.introDemo(kind, on);
+    if (on) this.demoStink = this.stink;
+    this.stink = on ? this.cfg.stink.high + 10 : this.demoStink ?? this.cfg.stink.start;
+    this.setLookOnce(on ? 'stinky' : 'idle');
+    this.drawLines();
   }
 
   onTap() {

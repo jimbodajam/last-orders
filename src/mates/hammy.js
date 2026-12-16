@@ -15,10 +15,10 @@ export default class Hammy extends Mate {
     this.shopRuns = 0;
 
     this.icon = spriteOrPlaceholder(scene, 0, 0, 'cig_pack', { w: c.icon.w, h: c.icon.h, color: c.icon.color, label: '' })
-      .setDepth(this.depth + 2);
+      .setDepth(this.depth + 3);
     for (const o of this.icon.list || []) if (o.type === 'Text') o.setVisible(false);
     this.cigText = pixelText(scene, 0, 0, '', 'small', { color: '#ffffff', stroke: '#000', strokeThickness: 3 })
-      .setDepth(this.depth + 2);
+      .setDepth(this.depth + 3);
   }
 
   get atShop() { return this.shopTimer > 0; }
@@ -50,8 +50,9 @@ export default class Hammy extends Mate {
     const show = this.present && !this.atShop;
     const out = this.cigs <= 0;
     const t = this.scene.time.now;
-    const ix = this.homeX + c.icon.dx;
-    const iy = this.homeY + c.icon.dy;
+    // On the table beside his pint.
+    const ix = this.seat.x + c.icon.dx * this.size;
+    const iy = this.seat.y + c.icon.dy;
     this.icon.setPosition(ix, iy).setVisible(show).setAlpha(out ? (Math.floor(t / 200) % 2 ? 0.3 : 1) : 1);
     this.cigText.setPosition(ix, iy + c.icon.h / 2 + 8).setVisible(show)
       .setText(String(Math.ceil(this.cigs))).setColor(this.cigs <= c.shopAt ? '#ff3b2e' : '#ffffff');

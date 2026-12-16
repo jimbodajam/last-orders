@@ -16,6 +16,7 @@ import fs from 'node:fs';
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
 import sharp from 'sharp';
+import { CONFIG } from '../src/config.js';
 
 const args = process.argv.slice(2);
 const opt = (name, def) => {
@@ -137,6 +138,74 @@ async function processBackground(file, key) {
   return `background  ${meta.width}x${meta.height} -> ${BG.w}x${BG.h}${warn}`;
 }
 
+
+// Scene edits (sprites_raw/scenes/): the pub background edited to add something, e.g. Rossi round the
+// doorway. Only the pixels that differ from pub_background are kept, cropped to the door box in
+// CONFIG.layout (mapped back through the same zoom the game applies), so it lays over the painted door.
+const SCENES = { rossi_door_scene: { out: 'rossi_door_peek', box: 'door' } };
+const DIFF_TOL = 60; // summed RGB difference that counts as changed (JPEG noise is ~10)
+
+async function bgPixels(file) {
+  return sharp(file).resize(BG.w, BG.h, { kernel: 'nearest', fit: 'cover', position: 'centre' })
+    .removeAlpha().raw().toBuffer();
+}
+
+async function processScene(file, key) {
+  const spec = SCENES[key];
+  if (!spec) throw new Error('unknown scene (add it to SCENES in scripts/sprites.mjs)');
+  const bgFile = fs.readdirSync(IN_DIR).find((f) => path.basename(f, path.extname(f)).toLowerCase() === 'pub_background');
+  if (!bgFile) throw new Error('needs sprites_raw/pub_background.* to diff against');
+  const [base, edit] = await Promise.all([bgPixels(path.join(IN_DIR, bgFile)), bgPixels(file)]);
+  // The game's background zoom (see PubScene.drawPub): art floorY lands on the bar's bottom edge.
+  const L = CONFIG.layout;
+  const floorY = L.bar.y + L.bar.h;
+  const s = Math.max(1, (BG.h - floorY) / (BG.h - L.backgroundArt.floorY));
+  const ox = -(BG.w * s - BG.w) / 2;
+  const oy = floorY - L.backgroundArt.floorY * s;
+  const b = L[spec.box];
+  const x0 = Math.round((b.x - ox) / s), y0 = Math.round((b.y - oy) / s);
+  const w = Math.round(b.w / s), h = Math.round(b.h / s);
+  const changed = (x, y) => {
+    const i = (y * BG.w + x) * 3;
+    return Math.abs(base[i] - edit[i]) + Math.abs(base[i + 1] - edit[i + 1]) + Math.abs(base[i + 2] - edit[i + 2]) > DIFF_TOL;
+  };
+  const out = Buffer.alloc(w * h * 4);
+  let kept = 0;
+  for (let y = 0; y < h; y++) for (let x = 0; x < w; x++) {
+    const sx = x0 + x, sy = y0 + y;
+    // keep changed pixels plus a 1px border round them (no gappy edges)
+    let keep = false;
+    for (let dy = -1; dy <= 1 && !keep; dy++) for (let dx = -1; dx <= 1 && !keep; dx++) {
+      const nx = sx + dx, ny = sy + dy;
+      if (nx >= 0 && ny >= 0 && nx < BG.w && ny < BG.h && changed(nx, ny)) keep = true;
+    }
+    if (!keep) continue;
+    const i = (sy * BG.w + sx) * 3, o = (y * w + x) * 4;
+    out[o] = edit[i]; out[o + 1] = edit[i + 1]; out[o + 2] = edit[i + 2]; out[o + 3] = 255;
+    kept++;
+  }
+  // Keep only the biggest connected blob (drops stray snowflake specks that changed in the edit).
+  const comp = new Int32Array(w * h).fill(-1);
+  const sizes = [];
+  for (let p = 0; p < w * h; p++) {
+    if (!out[p * 4 + 3] || comp[p] >= 0) continue;
+    const id = sizes.length; let n = 0; const stack = [p]; comp[p] = id;
+    while (stack.length) {
+      const q = stack.pop(); n++;
+      const qx = q % w, qy = (q - qx) / w;
+      for (const [dx, dy] of [[1, 0], [-1, 0], [0, 1], [0, -1]]) {
+        const nx = qx + dx, ny = qy + dy, r = ny * w + nx;
+        if (nx >= 0 && ny >= 0 && nx < w && ny < h && out[r * 4 + 3] && comp[r] < 0) { comp[r] = id; stack.push(r); }
+      }
+    }
+    sizes.push(n);
+  }
+  const big = sizes.indexOf(Math.max(...sizes));
+  for (let p = 0; p < w * h; p++) if (comp[p] >= 0 && comp[p] !== big) { out[p * 4 + 3] = 0; kept--; }
+  await sharp(out, { raw: { width: w, height: h, channels: 4 } }).png().toFile(path.join(OUT_DIR, `${spec.out}.png`));
+  return { out: spec.out, msg: `scene diff  ${kept} changed px in the ${spec.box} box (${w}x${h} at ${x0},${y0})` };
+}
+
 async function main() {
   if (!fs.existsSync(IN_DIR)) {
     console.log(`No ${path.relative(process.cwd(), IN_DIR) || IN_DIR}/ folder. Create it and drop raw images in (e.g. nick_idle.png).`);
@@ -156,6 +225,19 @@ async function main() {
       ok++;
     } catch (e) {
       console.log(`  !!  ${f.padEnd(24)} ${e.message}`);
+      failed++;
+    }
+  }
+  const sceneDir = path.join(IN_DIR, 'scenes');
+  const scenes = fs.existsSync(sceneDir) ? fs.readdirSync(sceneDir).filter((f) => EXTS.has(path.extname(f).toLowerCase())).sort() : [];
+  for (const f of scenes) {
+    const key = path.basename(f, path.extname(f)).toLowerCase().replace(/[\s-]+/g, '_');
+    try {
+      const r = await processScene(path.join(sceneDir, f), key);
+      console.log(`  ok  scenes/${f.padEnd(17)} ${r.msg}  => ${r.out}.png`);
+      ok++;
+    } catch (e) {
+      console.log(`  !!  scenes/${f.padEnd(17)} ${e.message}`);
       failed++;
     }
   }

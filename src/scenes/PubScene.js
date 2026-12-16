@@ -4,7 +4,7 @@ import { CONFIG } from '../config.js';
 import { GameState } from '../state.js';
 import { computeSeats } from '../seats.js';
 import { createMates } from '../mates/index.js';
-import { spriteOrPlaceholder, pubBackground } from '../sprites.js';
+import { spriteOrPlaceholder, pubBackground, backgroundZoom } from '../sprites.js';
 import { sfx } from '../sfx.js';
 import { pixelText, pick, tapHighlight } from '../ui.js';
 import { EventDirector } from '../events.js';
@@ -71,7 +71,7 @@ export default class PubScene extends Phaser.Scene {
     if (bg.type !== 'Rectangle') {
       // Zoom/shift the art so its wall-floor line lands on floorY, still covering the screen.
       const artFloor = L.backgroundArt.floorY;
-      const s = Math.max(1, (height - floorY) / (height - artFloor));
+      const s = backgroundZoom();
       bg.setDisplaySize(width * s, height * s).setPosition(-(width * s - width) / 2, floorY - artFloor * s);
     }
 

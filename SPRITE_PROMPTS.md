@@ -10,23 +10,18 @@ Tips:
 
 | # | File | Status | Why it matters |
 |---|------|--------|----------------|
-| 1 | rossi_door_scene.jpg | **needed** | Rossi's peek, cut from the real doorway (the current peek art brings its own door). |
 | – | dev_laptop.png, pint_full.png, street_walk.png, sheets | skip for now | Not shown in the game yet. |
 | ✓ | pub_background (v2), stranger, bouncer, coin, cig_pack, pint_empty | done | |
 | ✓ | nick_idle, nick_stinky, nick_clean, nick_green, nick_sick | done | |
 | ✓ | cameron_idle, cameron_angry, cameron_green, cameron_sick | done | |
 | ✓ | hammy_idle, hammy_green, hammy_sick | done | |
-| ✓ | rossi_idle, rossi_jacket, rossi_door_peek, rossi_green, rossi_sick | done | |
+| ✓ | rossi_idle, rossi_jacket, rossi_door_scene (makes rossi_door_peek), rossi_green, rossi_sick | done | |
 
 ---
 
 ## Still needed
 
-### rossi_door_scene.jpg (Rossi peeking round the painted doorway)
-Attach **two images**: the current pub background (`sprites_raw/pub_background.jpg`) and Rossi's full-size idle (`sprites_raw/rossi_idle.jpeg`). Save the result as `sprites_raw/rossi_door_scene.jpg` and tell Claude: only the doorway gets cut out and laid over the real one while he peeks, so it's fine if the rest of the picture shifts a little.
-```text
-Edit the first image (the pub interior). Keep everything exactly the same: same framing, same size, same pixel art style, same colours, nothing moved. The only change: add the man from the second image peeking into the pub round the left edge of the open entrance doorway on the right of the room. Only his head, one shoulder and one hand gripping the door frame are visible, leaning in from outside, cheeky grin, maroon football scarf, brown tweed blazer, thick dark brown hair swept to one side, snow on his shoulders. He stays inside the doorway opening and is the same scale as a person standing in that doorway. Do not add anything else, no text
-```
+Nothing! Every sprite the MVP uses is done.
 
 ---
 
@@ -142,9 +137,10 @@ In use. If you regenerate it, tell Claude so the bar/door tap areas and floor li
 16-bit pixel art sprite, 64x64, single character, front-facing, tall lanky Scottish man in his 30s wearing a maroon football scarf, thick dark brown hair swept over to one side, clean-shaven, light blue pinstripe banker's shirt with a dark tie under an eccentric brown tweed blazer, standing up, halfway into a long dark overcoat over his tweed blazer, phone in hand, sheepish look, no table, no drink, chunky outlines, limited palette, flat solid magenta #FF00FF background, no text, consistent style with previous sprites
 ```
 
-### rossi_door_peek.png
+### rossi_door_scene.jpg (Rossi peeking round the painted doorway)
+Attach **two images**: the current pub background (`sprites_raw/pub_background.jpg`) and Rossi's full-size idle (`sprites_raw/rossi_idle.jpeg`). Save the result as `sprites_raw/scenes/rossi_door_scene.jpg`: `npm run sprites` keeps only what changed inside the door box and writes `rossi_door_peek.png`. If the background is ever regenerated, redo this edit from the new one.
 ```text
-16-bit pixel art sprite, 64x64, tall lanky Scottish man in his 30s wearing a maroon football scarf, thick dark brown hair swept over to one side, clean-shaven, eccentric brown tweed blazer, only his head and one hand poking round the edge of a wooden pub door, cheeky grin, no table, no drink, chunky outlines, limited palette, flat solid magenta #FF00FF background, no text, consistent style with previous sprites
+Edit the first image (the pub interior). Keep everything exactly the same: same framing, same size, same pixel art style, same colours, nothing moved. The only change: add the man from the second image peeking into the pub round the left edge of the open entrance doorway on the right of the room. Only his head, one shoulder and one hand gripping the door frame are visible, leaning in from outside, cheeky grin, maroon football scarf, brown tweed blazer, thick dark brown hair swept to one side, snow on his shoulders. He stays inside the doorway opening and is the same scale as a person standing in that doorway. Do not add anything else, no text
 ```
 
 ### rossi_green.png

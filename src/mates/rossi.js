@@ -6,7 +6,7 @@ import Mate from './Mate.js';
 import { CONFIG } from '../config.js';
 import { pick, tapHighlight } from '../ui.js';
 import { sfx } from '../sfx.js';
-import { spriteOrPlaceholder } from '../sprites.js';
+import { spriteOrPlaceholder, backgroundZoom } from '../sprites.js';
 import { rand, lerp } from '../fx.js';
 
 const L = CONFIG.layout;
@@ -28,8 +28,9 @@ export default class Rossi extends Mate {
     // Head round the door: sits at the door's left edge (the side facing the pub).
     const px = door.x + d.peek.w / 2 + d.peek.dx;
     const py = door.y + door.h / 2;
+    // Peek art is cut from the background art (scripts/sprites.mjs scenes), so it's drawn at the same zoom.
     this.peek = spriteOrPlaceholder(scene, px, py, 'rossi_door_peek',
-      { w: d.peek.w, h: d.peek.h, color: cfg.color, label: cfg.name }).setDepth(90).setVisible(false);
+      { w: d.peek.w, h: d.peek.h, color: cfg.color, label: cfg.name, scale: backgroundZoom() }).setDepth(90).setVisible(false);
     this.peekZone = scene.add.zone(door.x + door.w / 2, py, Math.max(d.peek.tapW, CONFIG.display.minTap),
       Math.max(d.peek.tapH, CONFIG.display.minTap)).setDepth(95);
     this.doorHighlight = tapHighlight(scene, door, 91).hoverWith(this.peekZone).setOn(false);

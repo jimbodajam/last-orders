@@ -147,3 +147,10 @@ function multiplyColor(a, b) {
   const ch = (c, s) => (c >> s) & 0xff;
   return [16, 8, 0].reduce((acc, s) => acc | (Math.round((ch(a, s) * ch(b, s)) / 255) << s), 0);
 }
+
+/** Zoom applied to pub background art so its floorY meets the bar's bottom edge (see PubScene.drawPub). */
+export function backgroundZoom() {
+  const L = CONFIG.layout;
+  const H = CONFIG.display.height;
+  return Math.max(1, (H - (L.bar.y + L.bar.h)) / (H - L.backgroundArt.floorY));
+}

@@ -10,62 +10,18 @@ Tips:
 
 | # | File | Status | Why it matters |
 |---|------|--------|----------------|
-| 1 | stranger.png | **needed** | The two punters at the back table Cameron wanders to; grey blocks right now. Used twice. |
-| 2 | bouncer.png | **needed** | Turns up in every Cameron scrap; currently a grey block. |
-| 3 | nick_clean.png | **needed** | Shown after every wash (currently plain idle). |
-| 4 | rossi_sick.png | **needed** | Last missing mate state (currently tinted idle). |
-| 5 | coin.png | **needed** | Chip-in coins pop up a lot, but they're small (30px). |
-| 6 | cig_pack.png | nice to have | Hammy's fag packet, tiny on screen (18x24). |
-| 7 | pint_empty.png | nice to have | The glass behind the beer level, tiny (24x36) and mostly covered. |
 | – | dev_laptop.png, pint_full.png, street_walk.png, sheets | skip for now | Not shown in the game yet. |
-| ✓ | pub_background | done | |
-| ✓ | nick_idle, nick_stinky, nick_green, nick_sick | done | |
+| ✓ | pub_background, stranger, bouncer, coin, cig_pack, pint_empty | done | |
+| ✓ | nick_idle, nick_stinky, nick_clean, nick_green, nick_sick | done | |
 | ✓ | cameron_idle, cameron_angry, cameron_green, cameron_sick | done | |
 | ✓ | hammy_idle, hammy_green, hammy_sick | done | |
-| ✓ | rossi_idle, rossi_jacket, rossi_door_peek, rossi_green | done | |
+| ✓ | rossi_idle, rossi_jacket, rossi_door_peek, rossi_green, rossi_sick | done | |
 
 ---
 
-## Still needed (most important first)
+## Still needed
 
-### stranger.png
-Shown small (40x60) at the back table, so keep it simple and bold.
-```text
-16-bit pixel art sprite, 64x64, single character, front-facing, upper body from the chest up, seated, arms resting low, random Scottish pub punter in his 30s wearing a green and white Hibs football scarf, smug grin, plain dark jacket, no table, no drink, chunky outlines, limited palette, flat solid magenta #FF00FF background, no text, consistent style with previous sprites
-```
-
-### bouncer.png
-```text
-16-bit pixel art sprite, 64x64, single character, front-facing, huge bald bouncer in a black bomber jacket and earpiece, arms crossed, stern, no table, no drink, chunky outlines, limited palette, flat solid magenta #FF00FF background, no text, consistent style with previous sprites
-```
-
-### nick_clean.png
-Attach `nick_idle` as the reference.
-```text
-16-bit pixel art sprite, 64x64, single character, front-facing, upper body from the chest up, seated, arms resting low, Scottish man in his 30s wearing a maroon football scarf, short ginger hair swept up into a little quiff with short sides, freckles, clean-shaven, tan button-up overshirt over a white T-shirt, smartwatch, freshly washed, damp hair, sparkles and a little shine around him, looking pleased, no table, no drink, chunky outlines, limited palette, flat solid magenta #FF00FF background, no text, consistent style with previous sprites
-```
-
-### rossi_sick.png
-Attach `rossi_idle` as the reference.
-```text
-16-bit pixel art sprite, 64x64, single character, front-facing, upper body from the chest up, seated, arms resting low, tall lanky Scottish man in his 30s wearing a maroon football scarf, thick dark brown hair swept over to one side, clean-shaven, light blue pinstripe banker's shirt with a dark tie under an eccentric brown tweed blazer, slumped, sick splattered down his front, looking sorry for himself, no table, no drink, chunky outlines, limited palette, flat solid magenta #FF00FF background, no text, consistent style with previous sprites
-```
-
-### coin.png
-```text
-16-bit pixel art sprite, 64x64, single gold pound coin with a little shine, no character, chunky outlines, limited palette, flat solid magenta #FF00FF background, no text, consistent style with previous sprites
-```
-
-### cig_pack.png
-```text
-16-bit pixel art sprite, 64x64, single packet of cigarettes, no character, chunky outlines, limited palette, flat solid magenta #FF00FF background, no text, consistent style with previous sprites
-```
-
-### pint_empty.png
-The game draws the beer over this glass, so keep it a clear, see-through empty glass.
-```text
-16-bit pixel art sprite, 64x64, single clear empty pint glass, see-through, no beer, no foam, no character, chunky outlines, limited palette, flat solid magenta #FF00FF background, no text, consistent style with previous sprites
-```
+Nothing! Every sprite the MVP uses is done.
 
 ---
 
@@ -189,4 +145,45 @@ The game draws the bar, door and tables on top of this, so the prompt asks for w
 ### rossi_green.png
 ```text
 16-bit pixel art sprite, 64x64, single character, front-facing, upper body from the chest up, seated, arms resting low, tall lanky Scottish man in his 30s wearing a maroon football scarf, thick dark brown hair swept over to one side, clean-shaven, light blue pinstripe banker's shirt with a dark tie under an eccentric brown tweed blazer, face turned green, sweating, swaying, hand over his mouth, no table, no drink, chunky outlines, limited palette, flat solid magenta #FF00FF background, no text, consistent style with previous sprites
+```
+
+### Props and extras
+
+### stranger.png
+Shown small (40x60) at the back table, so keep it simple and bold.
+```text
+16-bit pixel art sprite, 64x64, single character, front-facing, upper body from the chest up, seated, arms resting low, random Scottish pub punter in his 30s wearing a green and white Hibs football scarf, smug grin, plain dark jacket, no table, no drink, chunky outlines, limited palette, flat solid magenta #FF00FF background, no text, consistent style with previous sprites
+```
+
+### bouncer.png
+```text
+16-bit pixel art sprite, 64x64, single character, front-facing, huge bald bouncer in a black bomber jacket and earpiece, arms crossed, stern, no table, no drink, chunky outlines, limited palette, flat solid magenta #FF00FF background, no text, consistent style with previous sprites
+```
+
+### nick_clean.png
+Attach `nick_idle` as the reference.
+```text
+16-bit pixel art sprite, 64x64, single character, front-facing, upper body from the chest up, seated, arms resting low, Scottish man in his 30s wearing a maroon football scarf, short ginger hair swept up into a little quiff with short sides, freckles, clean-shaven, tan button-up overshirt over a white T-shirt, smartwatch, freshly washed, damp hair, sparkles and a little shine around him, looking pleased, no table, no drink, chunky outlines, limited palette, flat solid magenta #FF00FF background, no text, consistent style with previous sprites
+```
+
+### rossi_sick.png
+Attach `rossi_idle` as the reference.
+```text
+16-bit pixel art sprite, 64x64, single character, front-facing, upper body from the chest up, seated, arms resting low, tall lanky Scottish man in his 30s wearing a maroon football scarf, thick dark brown hair swept over to one side, clean-shaven, light blue pinstripe banker's shirt with a dark tie under an eccentric brown tweed blazer, slumped, sick splattered down his front, looking sorry for himself, no table, no drink, chunky outlines, limited palette, flat solid magenta #FF00FF background, no text, consistent style with previous sprites
+```
+
+### coin.png
+```text
+16-bit pixel art sprite, 64x64, single gold pound coin with a little shine, no character, chunky outlines, limited palette, flat solid magenta #FF00FF background, no text, consistent style with previous sprites
+```
+
+### cig_pack.png
+```text
+16-bit pixel art sprite, 64x64, single packet of cigarettes, no character, chunky outlines, limited palette, flat solid magenta #FF00FF background, no text, consistent style with previous sprites
+```
+
+### pint_empty.png
+The game draws the beer over this glass, so keep it a clear, see-through empty glass.
+```text
+16-bit pixel art sprite, 64x64, single clear empty pint glass, see-through, no beer, no foam, no character, chunky outlines, limited palette, flat solid magenta #FF00FF background, no text, consistent style with previous sprites
 ```

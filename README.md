@@ -156,6 +156,52 @@ Backgrounds: ask for **portrait 9:16, full scene, no magenta, no people, no text
 - `street_walk.png`: snowy Edinburgh street at night, tenements, street lamps, falling snow
 - `pizzeria_1926.png`: small warm Italian pizzeria at night, pizza oven, checked tablecloths
 
+### Multi-angle and animation sheets (future)
+
+For later animation, such as Rossi walking to the door or Cameron wandering to another table, you can
+get several angles or frames of one mate in a single image. The game doesn't slice sheets yet: the
+`npm run sprites` script would need a small change to cut a grid into `rossi_walk_0.png`,
+`rossi_walk_1.png` and so on.
+
+What works, from community guides:
+
+1. **Approve one idle sprite first** and attach it as the reference for every sheet. Say "keep the
+   face, hair, outfit and colours identical to the reference".
+2. **Name the layout and the cell count**, and say what goes in each cell: "1 row of 4 equal square
+   cells", "2x2 grid".
+3. **Lock the geometry**: same scale in every cell, feet on the same baseline, facing the same
+   way, no panel borders, labels or text, and a wide empty magenta margin around each pose.
+4. **Lock the pixels**: "hard pixel edges, no anti-aliasing, limited palette".
+5. **Repeat the mate's key features** in every prompt (e.g. "tweed blazer, swept dark hair") so
+   they don't drift.
+6. **Expect clean-up.** Characters stay consistent, but spacing and foot height wobble, so frames
+   need slicing into equal cells and lining up on the baseline. Short loops of 2 to 4 frames are
+   the most reliable.
+
+Turnaround (four angles):
+
+> 16-bit pixel art character turnaround sheet of the same character as the reference image,
+> 1 row of 4 equal square cells: front view, 3/4 view facing right, side view facing right, back
+> view. Standing, full body. [DESCRIPTION]. Keep the face, hair, outfit and colours identical to
+> the reference. Same scale in every cell, feet on the same baseline, wide empty margin around
+> each pose, no borders, no labels, no text, hard pixel edges, no anti-aliasing, limited palette,
+> flat solid magenta #FF00FF background
+
+Walk cycle (e.g. Rossi heading for the door on the right):
+
+> 16-bit pixel art sprite sheet, 4-frame side-view walk cycle of the same character as the
+> reference image, walking to the right wearing his long coat over a tweed blazer, phone in hand.
+> 1 row of 4 equal square cells, one frame per cell: contact, down, passing, up. Same scale in
+> every cell, feet on the same baseline, wide empty margin around each pose, no borders, no
+> labels, no text, hard pixel edges, no anti-aliasing, limited palette, flat solid magenta
+> #FF00FF background
+
+Sources: [designhero character sheets](https://blog.designhero.tv/character-sheet/),
+[vidguy games guide](https://www.vidguy.ai/blog/nano-banana-3-prompting-guide-games),
+[makepixel pixel art tests](https://makepixel.ai/guide/nano-banana-3-pixel-art-review/),
+[geekvibesnation walk cycles](https://geekvibesnation.com/nano-banana-pro-sprite-sheets-make-the-walk-cycle-work),
+[Rosebud sprite sheet guide](https://lab.rosebud.ai/blog/how-to-create-a-sprite-sheet-with-ai-using-google-gemini-and-nano-banana-easy-guide).
+
 ## Deploy
 
 The game is live at **https://jimbodajam.github.io/last-orders/**. That's the link to send to

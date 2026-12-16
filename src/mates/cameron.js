@@ -38,7 +38,6 @@ export default class Cameron extends Mate {
   drawStrangers() {
     const { spot, strangers: s, table: t } = this.cfg.wander;
     const sc = this.scene;
-    const floorY = CONFIG.layout.bar.y + CONFIG.layout.bar.h;
     const tw = t.w + s.dx * 2;
     const strangers = [-1, 1].map((side) =>
       spriteOrPlaceholder(sc, spot.x + side * s.dx, s.y, 'stranger', { w: s.w, h: s.h, color: s.color, label: '' }).setDepth(5));
@@ -47,8 +46,8 @@ export default class Cameron extends Mate {
     const g = sc.add.graphics().setDepth(40);
     g.fillStyle(t.edge);
     for (const lx of [spot.x - tw / 2 + 8, spot.x + tw / 2 - 8]) {
-      g.fillRect(lx - t.legW / 2, t.topY + t.h, t.legW, floorY - t.topY - t.h);
-      g.lineStyle(2, 0x000000).strokeRect(lx - t.legW / 2, t.topY + t.h, t.legW, floorY - t.topY - t.h);
+      g.fillRect(lx - t.legW / 2, t.topY + t.h, t.legW, t.legY - t.topY - t.h);
+      g.lineStyle(2, 0x000000).strokeRect(lx - t.legW / 2, t.topY + t.h, t.legW, t.legY - t.topY - t.h);
     }
     g.fillStyle(t.color).fillRect(spot.x - tw / 2, t.topY, tw, t.h);
     g.lineStyle(3, 0x000000).strokeRect(spot.x - tw / 2, t.topY, tw, t.h);

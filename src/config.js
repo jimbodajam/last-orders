@@ -40,13 +40,13 @@ export const CONFIG = {
     topBar: { h: 34, color: 0x0f3d1f }, // kitty left, pub name (small) centre, clock right
     moodBar: { y: 40, h: 14, pad: 6 }, // full width, just under the top bar
     // Bar and door stand on the floor: their bottom edge (y + h) is where the background's wall meets the floor.
-    bar: { x: 0, y: 64, w: 80, h: 150, counterH: 76 }, // tap the bar = full round (shows "ROUND £x"); shelf of bottles above the counter
-    door: { x: 280, y: 64, w: 80, h: 150, frame: 6 }, // Rossi peeks round it
-    // Background art is zoomed/shifted so its wall-floor line (floorY, in the 360x640 processed art) lands on the
-    // bar/door's bottom edge. Re-measure floorY if the background art changes.
+    bar: { x: 0, y: 104, w: 84, h: 136, counterH: 76 }, // tap the bar = full round (shows "ROUND £x"); shelf of bottles above the counter
+    door: { x: 272, y: 98, w: 67, h: 115, frame: 6 }, // Rossi peeks round it
+    // Background art is zoomed/shifted so floorY (where the bar meets the floor in the 360x640 processed art)
+    // lands on the bar's bottom edge (bar.y + bar.h). Re-measure floorY and bar/door if the background art changes.
     // paintedBar / paintedDoor: the art already shows them, so the game draws only their labels and tap areas
     // (move bar / door above to sit over the painted ones).
-    backgroundArt: { floorY: 243, paintedBar: false, paintedDoor: false },
+    backgroundArt: { floorY: 262, paintedBar: true, paintedDoor: true },
     // Rows of mates behind front-on tables. seat.y = the table's centre line. 4 mates -> 2+2.
     // Rows = min(maxRows, ceil(n / maxPerRow)), balanced (5 -> 3+2, 7 -> 4+3); bodies shrink to fit.
     tables: { rowY: [372, 558], maxPerRow: 2, maxRows: 2, edgePad: 12, h: 40, inset: 10 },
@@ -291,11 +291,12 @@ export const CONFIG = {
         minSec: 16, // between wanders, / (difficulty x mult('wander'))
         maxSec: 28,
         walkSec: 1.2, // walk time each way
-        spot: { x: 180, y: 148 }, // the strangers' table at the back wall, between bar and door (his body centre there)
+        spot: { x: 180, y: 166 }, // the strangers' table at the back wall, between bar and door (his body centre there)
         bodyScale: 0.55, // his body box shrinks to this at the strangers' table (same size as the strangers)
-        strangers: { dx: 68, y: 152, w: 64, h: 64, color: 0x777777 },
-        // Table in front of them (covers their waists): top edge at topY, front panel h tall, legs down to the floor.
-        table: { topY: 172, w: 52, h: 14, legW: 6, color: 0x6b4226, edge: 0x3e2413 },
+        strangers: { dx: 68, y: 170, w: 64, h: 64, color: 0x777777 },
+        // Table in front of them (covers their waists): top edge at topY, front panel h tall, legs down to legY
+        // (stops above the front row of mates).
+        table: { topY: 190, w: 52, h: 14, legW: 6, legY: 216, color: 0x6b4226, edge: 0x3e2413 },
       },
       fight: {
         max: 100,
@@ -361,7 +362,7 @@ export const CONFIG = {
         rarerMult: 1.8,
         peekSecStart: 1.5, // how long his head is round the door at 5pm...
         peekSecEnd: 0.9, // ...and at closing
-        peek: { w: 80, h: 150, dx: 0, tapW: 80, tapH: 150 }, // peek art includes its own door edge, so it fills the door
+        peek: { w: 67, h: 115, dx: 0, tapW: 72, tapH: 115 }, // peek art includes its own door edge, so it fills the door
         catchMoodBonus: 15,
       },
       jacket: {

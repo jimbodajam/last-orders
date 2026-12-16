@@ -10,9 +10,8 @@ Tips:
 
 | # | File | Status | Why it matters |
 |---|------|--------|----------------|
-| – | pub_background.png v2 | optional | Bar and door painted into the room rather than drawn by the game. |
 | – | dev_laptop.png, pint_full.png, street_walk.png, sheets | skip for now | Not shown in the game yet. |
-| ✓ | pub_background, stranger, bouncer, coin, cig_pack, pint_empty | done | |
+| ✓ | pub_background (v2), stranger, bouncer, coin, cig_pack, pint_empty | done | |
 | ✓ | nick_idle, nick_stinky, nick_clean, nick_green, nick_sick | done | |
 | ✓ | cameron_idle, cameron_angry, cameron_green, cameron_sick | done | |
 | ✓ | hammy_idle, hammy_green, hammy_sick | done | |
@@ -22,11 +21,7 @@ Tips:
 
 ## Still needed
 
-### pub_background.png (v2: bar and door painted in)
-Optional upgrade. Attach the current pub background as the reference so the style matches. Send it over and I'll line the tap areas up with the painted bar and door and switch off the drawn ones. The game still draws the strangers' table in front of the fireplace, so that spot is left clear.
-```text
-16-bit pixel art background, portrait 9:16, cosy traditional Scottish pub interior at Christmas, same style as the reference image, front-on view. The back wall fills only the top third of the image and the wooden floorboards fill the bottom two thirds, with the line where the wall meets the floor at one third of the way down. Back wall: dark wood panelling, tinsel and warm fairy lights, a few framed football photos, a fireplace with stockings in the centre. On the left quarter, against the back wall: a wooden bar counter with three beer taps on top and a shelf of bottles on the wall behind it, standing on the floor. On the right quarter, in the back wall: an open pub entrance doorway with a wooden frame and a door ajar, a glimpse of the snowy night street outside and a small lit exit sign above it, its threshold on the floor. Keep the area in front of the fireplace and all the floorboards empty and uncluttered. No tables, no chairs, no Christmas tree, no people, no text, chunky outlines, limited palette
-```
+Nothing! Every sprite the MVP uses is done.
 
 ---
 
@@ -67,10 +62,10 @@ Attach the mate's approved `_idle` sprite as the reference.
 
 ## Done (here in case you want to redo one)
 
-### pub_background.png
-The game draws the bar, door and tables on top of this, so the prompt asks for wall and floor only. Square-ish or tall images are fine; the script crops to 360x640.
+### pub_background.png (v2: bar and door painted in)
+In use. If you regenerate it, tell Claude so the bar/door tap areas and floor line in CONFIG.layout get re-measured.
 ```text
-16-bit pixel art background, portrait 9:16, cosy traditional Scottish pub interior at Christmas, front-on view of the back wall and wooden floor only: dark wood panelling, a few framed football photos, a fireplace, tinsel and warm fairy lights strung along the top of the wall, a small Christmas tree in a corner, floorboards filling the lower two thirds, the middle of the scene left open and uncluttered, no bar counter, no door, no tables, no chairs, no people, no text, chunky outlines, limited palette, consistent style with the character sprites
+16-bit pixel art background, portrait 9:16, cosy traditional Scottish pub interior at Christmas, same style as the reference image, front-on view. The back wall fills only the top third of the image and the wooden floorboards fill the bottom two thirds, with the line where the wall meets the floor at one third of the way down. Back wall: dark wood panelling, tinsel and warm fairy lights, a few framed football photos, a fireplace with stockings in the centre. On the left quarter, against the back wall: a wooden bar counter with three beer taps on top and a shelf of bottles on the wall behind it, standing on the floor. On the right quarter, in the back wall: an open pub entrance doorway with a wooden frame and a door ajar, a glimpse of the snowy night street outside and a small lit exit sign above it, its threshold on the floor. Keep the area in front of the fireplace and all the floorboards empty and uncluttered. No tables, no chairs, no Christmas tree, no people, no text, chunky outlines, limited palette
 ```
 
 ### Nick

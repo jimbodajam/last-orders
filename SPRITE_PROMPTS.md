@@ -10,7 +10,7 @@ Tips:
 
 | # | File | Status | Why it matters |
 |---|------|--------|----------------|
-| 1 | pub_background.png | **needed** | Fills the whole screen behind everything. Biggest visual win. |
+| 1 | stranger.png | **needed** | The two punters at the back table Cameron wanders to; grey blocks right now. Used twice. |
 | 2 | bouncer.png | **needed** | Turns up in every Cameron scrap; currently a grey block. |
 | 3 | nick_clean.png | **needed** | Shown after every wash (currently plain idle). |
 | 4 | rossi_sick.png | **needed** | Last missing mate state (currently tinted idle). |
@@ -18,6 +18,7 @@ Tips:
 | 6 | cig_pack.png | nice to have | Hammy's fag packet, tiny on screen (18x24). |
 | 7 | pint_empty.png | nice to have | The glass behind the beer level, tiny (24x36) and mostly covered. |
 | – | dev_laptop.png, pint_full.png, street_walk.png, sheets | skip for now | Not shown in the game yet. |
+| ✓ | pub_background | done | |
 | ✓ | nick_idle, nick_stinky, nick_green, nick_sick | done | |
 | ✓ | cameron_idle, cameron_angry, cameron_green, cameron_sick | done | |
 | ✓ | hammy_idle, hammy_green, hammy_sick | done | |
@@ -27,10 +28,10 @@ Tips:
 
 ## Still needed (most important first)
 
-### pub_background.png
-The game draws the bar, door and tables on top of this, so the prompt asks for wall and floor only. Square-ish or tall images are fine; the script crops to 360x640.
+### stranger.png
+Shown small (40x60) at the back table, so keep it simple and bold.
 ```text
-16-bit pixel art background, portrait 9:16, cosy traditional Scottish pub interior at Christmas, front-on view of the back wall and wooden floor only: dark wood panelling, a few framed football photos, a fireplace, tinsel and warm fairy lights strung along the top of the wall, a small Christmas tree in a corner, floorboards filling the lower two thirds, the middle of the scene left open and uncluttered, no bar counter, no door, no tables, no chairs, no people, no text, chunky outlines, limited palette, consistent style with the character sprites
+16-bit pixel art sprite, 64x64, single character, front-facing, upper body from the chest up, seated, arms resting low, random Scottish pub punter in his 30s wearing a green and white Hibs football scarf, smug grin, plain dark jacket, no table, no drink, chunky outlines, limited palette, flat solid magenta #FF00FF background, no text, consistent style with previous sprites
 ```
 
 ### bouncer.png
@@ -104,6 +105,12 @@ Attach the mate's approved `_idle` sprite as the reference.
 ---
 
 ## Done (here in case you want to redo one)
+
+### pub_background.png
+The game draws the bar, door and tables on top of this, so the prompt asks for wall and floor only. Square-ish or tall images are fine; the script crops to 360x640.
+```text
+16-bit pixel art background, portrait 9:16, cosy traditional Scottish pub interior at Christmas, front-on view of the back wall and wooden floor only: dark wood panelling, a few framed football photos, a fireplace, tinsel and warm fairy lights strung along the top of the wall, a small Christmas tree in a corner, floorboards filling the lower two thirds, the middle of the scene left open and uncluttered, no bar counter, no door, no tables, no chairs, no people, no text, chunky outlines, limited palette, consistent style with the character sprites
+```
 
 ### Nick
 ### nick_idle.png

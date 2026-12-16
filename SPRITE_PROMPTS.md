@@ -10,7 +10,8 @@ Tips:
 
 | # | File | Status | Why it matters |
 |---|------|--------|----------------|
-| – | dev_laptop.png, pint_full.png, street_walk.png, sheets | skip for now | Not shown in the game yet. |
+| 1 | street_walk.png | optional | The walk between pubs (the game draws a street in code until then). |
+| – | dev_laptop.png, pint_full.png, sheets | skip for now | Not shown in the game yet. |
 | ✓ | pub_background (v2), stranger, bouncer, coin, cig_pack, pint_empty | done | |
 | ✓ | nick_idle, nick_stinky, nick_clean, nick_green, nick_sick | done | |
 | ✓ | cameron_idle, cameron_angry, cameron_green, cameron_sick | done | |
@@ -21,7 +22,14 @@ Tips:
 
 ## Still needed
 
-Nothing! Every sprite the MVP uses is done.
+Only one, and it's optional:
+
+### street_walk.png
+The walk between pubs. Optional: the game already draws a decent street in code. The mates are chest-up sprites, so they walk along behind a low snowy wall halfway down the screen; the top and bottom of the screen get covered by the tally and the rule card. Attach the pub background as a style reference. Send it over and Claude will line the wall up with where the mates walk.
+```text
+16-bit pixel art background, portrait 9:16, same style as the reference image, snowy Edinburgh street at night near Tynecastle, front-on view. Top half: a row of sandstone tenements with warm lit windows, a couple of glowing street lamps, a small lit pub sign, snow on the roofs, falling snow. Exactly halfway down the image a low snow-topped stone wall runs straight across the full width; below the wall, a dark wet road with snow at the edges fills the bottom half. Nothing else in the bottom half. No people, no cars, no text, chunky outlines, limited palette
+```
+
 
 ---
 
@@ -36,12 +44,6 @@ Replace the bracket with your own look. The dev cameo is hidden for now.
 ### pint_full.png
 ```text
 16-bit pixel art sprite, 64x64, single full pint glass of lager with a white head, no character, chunky outlines, limited palette, flat solid magenta #FF00FF background, no text, consistent style with previous sprites
-```
-
-### street_walk.png
-Phase 2 (the crawl).
-```text
-16-bit pixel art background, portrait 9:16, snowy Edinburgh street at night, tenements, street lamps, falling snow, full scene, no people, no text, chunky outlines, limited palette, consistent style with the character sprites
 ```
 
 ### Sheets (animation, later)

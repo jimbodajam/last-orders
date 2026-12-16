@@ -38,13 +38,23 @@ export default class Cameron extends Mate {
   drawStrangers() {
     const { spot, strangers: s, table: t } = this.cfg.wander;
     const sc = this.scene;
-    this.scenery = [
-      spriteOrPlaceholder(sc, spot.x - s.dx, spot.y, 'stranger', { w: s.w, h: s.h, color: s.color, label: '' }),
-      spriteOrPlaceholder(sc, spot.x + s.dx, spot.y, 'stranger', { w: s.w, h: s.h, color: s.color, label: '' }),
-      sc.add.rectangle(spot.x, spot.y + t.dy, t.w + s.dx * 2, t.h, t.color).setStrokeStyle(3, 0x000000),
-    ];
-    for (const o of this.scenery) o.setDepth(5);
-    for (const o of this.scenery.slice(0, 2)) for (const p of o.list || []) if (p.type === 'Text') p.setVisible(false);
+    const floorY = CONFIG.layout.bar.y + CONFIG.layout.bar.h;
+    const tw = t.w + s.dx * 2;
+    const strangers = [-1, 1].map((side) =>
+      spriteOrPlaceholder(sc, spot.x + side * s.dx, s.y, 'stranger', { w: s.w, h: s.h, color: s.color, label: '' }).setDepth(5));
+    strangers[1].list.forEach((o) => o.type === 'Image' && o.setFlipX(true)); // facing each other
+    // Table in front of the strangers (and Cameron when he's over): above every mate's body depth.
+    const g = sc.add.graphics().setDepth(40);
+    g.fillStyle(t.edge);
+    for (const lx of [spot.x - tw / 2 + 8, spot.x + tw / 2 - 8]) {
+      g.fillRect(lx - t.legW / 2, t.topY + t.h, t.legW, floorY - t.topY - t.h);
+      g.lineStyle(2, 0x000000).strokeRect(lx - t.legW / 2, t.topY + t.h, t.legW, floorY - t.topY - t.h);
+    }
+    g.fillStyle(t.color).fillRect(spot.x - tw / 2, t.topY, tw, t.h);
+    g.lineStyle(3, 0x000000).strokeRect(spot.x - tw / 2, t.topY, tw, t.h);
+    g.fillStyle(0x8a5a36).fillRect(spot.x - tw / 2 + 3, t.topY + 3, tw - 6, 3);
+    this.scenery = [...strangers, g];
+    for (const o of strangers) for (const p of o.list || []) if (p.type === 'Text') p.setVisible(false);
   }
 
   get barred() { return this.barredTimer > 0; }

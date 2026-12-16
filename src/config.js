@@ -39,15 +39,23 @@ export const CONFIG = {
   layout: {
     topBar: { h: 34, color: 0x0f3d1f }, // kitty left, pub name (small) centre, clock right
     moodBar: { y: 40, h: 14, pad: 6 }, // full width, just under the top bar
-    bar: { x: 0, y: 64, w: 80, h: 140 }, // tap the bar = full round (shows "ROUND £x")
-    door: { x: 280, y: 64, w: 80, h: 140 }, // Rossi peeks round it
+    // Bar and door stand on the floor: their bottom edge (y + h) is where the background's wall meets the floor.
+    bar: { x: 0, y: 64, w: 80, h: 150, counterH: 76 }, // tap the bar = full round (shows "ROUND £x"); shelf of bottles above the counter
+    door: { x: 280, y: 64, w: 80, h: 150, frame: 6 }, // Rossi peeks round it
+    // Background art is zoomed/shifted so its wall-floor line (floorY, in the 360x640 processed art) lands on the
+    // bar/door's bottom edge. Re-measure floorY if the background art changes.
+    // paintedBar / paintedDoor: the art already shows them, so the game draws only their labels and tap areas
+    // (move bar / door above to sit over the painted ones).
+    backgroundArt: { floorY: 243, paintedBar: false, paintedDoor: false },
     // Rows of mates behind front-on tables. seat.y = the table's centre line. 4 mates -> 2+2.
     // Rows = min(maxRows, ceil(n / maxPerRow)), balanced (5 -> 3+2, 7 -> 4+3); bodies shrink to fit.
     tables: { rowY: [372, 558], maxPerRow: 2, maxRows: 2, edgePad: 12, h: 40, inset: 10 },
     // Body box (sprites are 128x128, drawn 1:1 at full size). bottom = body's bottom edge relative to
     // the table line (tables cover his waist). gap = min space between bodies in a row.
     mate: { w: 136, h: 152, bottom: -6, gap: 8, spriteScale: 1 },
-    pint: { w: 24, h: 36, offsetY: -8 }, // glass on the table in front of the mate (from the table line)
+    // art: with pint_empty.png the glass is drawn at this scale and the beer sits inside it (glass multiplied over it):
+    //   beerW / beerH / beerBottom (from the glass centre, down) in logical px, measured from the 128px art.
+    pint: { w: 24, h: 36, offsetY: -8, art: { scale: 0.28, beerW: 16, beerH: 23, beerBottom: 12 } }, // glass on the table in front of the mate (from the table line)
     happinessBar: { w: 48, h: 6, offsetY: 14 }, // on the table's front edge, under the pint
     bubble: { dy: 24, emptyDy: -14, wrap: 152, sec: 2.2 }, // bubble bottom = body top + dy (empty seat: seat centre + emptyDy)
     coin: { dx: -44, dy: 30, size: 30, tap: 64 }, // chip-in coin: from the body's top centre (top-left, clear of bubbles and Cameron's "!")
@@ -283,10 +291,11 @@ export const CONFIG = {
         minSec: 16, // between wanders, / (difficulty x mult('wander'))
         maxSec: 28,
         walkSec: 1.2, // walk time each way
-        spot: { x: 180, y: 140 }, // the strangers' table: middle of the bar/door strip (his body centre there)
-        bodyScale: 0.7, // his body box shrinks to this at the strangers' table (fits between them)
-        strangers: { dx: 74, w: 40, h: 60, color: 0x777777 },
-        table: { w: 40, h: 18, dy: 46, color: 0x5a3720 },
+        spot: { x: 180, y: 148 }, // the strangers' table at the back wall, between bar and door (his body centre there)
+        bodyScale: 0.55, // his body box shrinks to this at the strangers' table (same size as the strangers)
+        strangers: { dx: 68, y: 152, w: 64, h: 64, color: 0x777777 },
+        // Table in front of them (covers their waists): top edge at topY, front panel h tall, legs down to the floor.
+        table: { topY: 172, w: 52, h: 14, legW: 6, color: 0x6b4226, edge: 0x3e2413 },
       },
       fight: {
         max: 100,
@@ -352,7 +361,7 @@ export const CONFIG = {
         rarerMult: 1.8,
         peekSecStart: 1.5, // how long his head is round the door at 5pm...
         peekSecEnd: 0.9, // ...and at closing
-        peek: { w: 80, h: 140, dx: 0, tapW: 80, tapH: 140 }, // peek art includes its own door edge, so it fills the door
+        peek: { w: 80, h: 150, dx: 0, tapW: 80, tapH: 150 }, // peek art includes its own door edge, so it fills the door
         catchMoodBonus: 15,
       },
       jacket: {

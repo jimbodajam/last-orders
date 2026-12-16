@@ -58,33 +58,64 @@ export default class PubScene extends Phaser.Scene {
     const { width, height } = this.scale;
     // pub_NN art, else tinted pub_background, else a flat tinted colour (sprites.js decides).
     const bg = pubBackground(this, this.pub, this.pubIndex);
+    const floorY = L.bar.y + L.bar.h; // where the wall meets the floor: bar and door stand on it
     if (bg.type === 'Rectangle') {
       // No art: add a darker floor and tinsel over the flat colour.
-      this.add.rectangle(width / 2, (L.bar.y + L.bar.h + height) / 2, width, height - L.bar.y - L.bar.h, C.floor, 0.7);
-      // tinsel
+      this.add.rectangle(width / 2, (floorY + height) / 2, width, height - floorY, C.floor, 0.7);
       const ty = (L.moodBar.y + L.moodBar.h + L.bar.y) / 2;
       for (let x = 0; x < width; x += 24) {
         this.add.circle(x + 12, ty + (x % 48 ? 2 : -2), 3, x % 48 ? 0xd94040 : 0x40b040);
       }
     }
+    const painted = bg.type === 'Rectangle' ? {} : L.backgroundArt;
+    if (bg.type !== 'Rectangle') {
+      // Zoom/shift the art so its wall-floor line lands on floorY, still covering the screen.
+      const artFloor = L.backgroundArt.floorY;
+      const s = Math.max(1, (height - floorY) / (height - artFloor));
+      bg.setDisplaySize(width * s, height * s).setPosition(-(width * s - width) / 2, floorY - artFloor * s);
+    }
 
-    // Bar (left): tap for a full round
+    // Bar (left): shelf of bottles on the wall, counter with taps standing on the floor. Tap = full round.
     const b = L.bar;
-    this.add.rectangle(b.x + b.w / 2, b.y + b.h / 2, b.w, b.h, C.bar).setStrokeStyle(3, 0x000000);
-    for (let i = 0; i < 3; i++) this.add.rectangle(b.x + 18 + i * 20, b.y + 34, 8, 30, 0xc0c0c0).setStrokeStyle(2, 0x000000);
-    pixelText(this, b.x + b.w / 2, b.y + 72, T.bar, 'medium', { color: C.signText });
-    pixelText(this, b.x + b.w / 2, b.y + 98, T.barHint, 'small', { color: C.text });
-    this.roundPriceText = pixelText(this, b.x + b.w / 2, b.y + 118, '', 'small', { color: C.signText });
+    const ct = floorY - b.counterH; // counter top
+    const shelfY = b.y + 34;
+    if (!painted.paintedBar) {
+    const bottleCols = [0x2f6b3a, 0x8a3a1c, 0xd8c070, 0x3a4f8a, 0x6b2a4a, 0x2f6b3a];
+    for (let i = 0; i < 6; i++) {
+      const bx = b.x + 10 + i * 12;
+      this.add.rectangle(bx, shelfY - 9, 8, 16, bottleCols[i]).setStrokeStyle(2, 0x000000);
+      this.add.rectangle(bx, shelfY - 20, 4, 6, bottleCols[i]).setStrokeStyle(1, 0x000000);
+    }
+    this.add.rectangle(b.x + b.w / 2, shelfY + 2, b.w, 6, 0x3e2413).setStrokeStyle(2, 0x000000);
+    for (let i = 0; i < 3; i++) {
+      const tx = b.x + 20 + i * 20;
+      this.add.rectangle(tx, ct - 14, 6, 20, 0xc0c0c0).setStrokeStyle(2, 0x000000);
+      this.add.rectangle(tx, ct - 26, 10, 6, [0xd94040, 0xffd27f, 0x40b040][i]).setStrokeStyle(2, 0x000000);
+    }
+    this.add.rectangle(b.x + b.w / 2, (ct + floorY) / 2, b.w, b.counterH, C.bar).setStrokeStyle(3, 0x000000);
+    this.add.rectangle(b.x + b.w / 2, ct + 3, b.w, 8, 0x8a5a36).setStrokeStyle(2, 0x000000); // counter top
+    }
+    const lbl = painted.paintedBar ? { stroke: '#000', strokeThickness: 4 } : {};
+    pixelText(this, b.x + b.w / 2, ct + 24, T.bar, 'medium', { color: C.signText, ...lbl });
+    pixelText(this, b.x + b.w / 2, ct + 46, T.barHint, 'small', { color: C.text, ...lbl });
+    this.roundPriceText = pixelText(this, b.x + b.w / 2, ct + 62, '', 'small', { color: C.signText, ...lbl });
     this.barZone = this.add.zone(b.x + b.w / 2, b.y + b.h / 2, Math.max(b.w, D.minTap), Math.max(b.h, D.minTap))
       .setInteractive();
     this.barZone.on('pointerdown', () => this.buyRound());
 
-    // Door (right)
+    // Door (right): frame, two panels, window, handle, step on the floor
     const d = L.door;
-    this.add.rectangle(d.x + d.w / 2, d.y + d.h / 2, d.w, d.h, C.door).setStrokeStyle(3, 0x000000);
-    this.add.rectangle(d.x + d.w / 2, d.y + 36, d.w - 24, 40, 0x9fc6d8, 0.5);
-    this.add.circle(d.x + 14, d.y + d.h / 2 + 10, 4, 0xffd27f);
-    pixelText(this, d.x + d.w / 2, d.y + d.h - 20, T.door, 'small', { color: C.text });
+    const fr = d.frame;
+    if (!painted.paintedDoor) {
+    this.add.rectangle(d.x + d.w / 2, d.y + d.h / 2, d.w, d.h, 0x3e2413).setStrokeStyle(3, 0x000000); // frame
+    this.add.rectangle(d.x + d.w / 2, d.y + fr + (d.h - fr) / 2, d.w - fr * 2, d.h - fr, C.door).setStrokeStyle(2, 0x000000);
+    this.add.rectangle(d.x + d.w / 2, d.y + fr + 26, d.w - fr * 2 - 16, 36, 0x9fc6d8, 0.6).setStrokeStyle(2, 0x000000);
+    this.add.rectangle(d.x + d.w / 2, d.y + fr + 86, d.w - fr * 2 - 16, 40, 0x000000, 0).setStrokeStyle(2, 0x1d2f1a);
+    this.add.circle(d.x + fr + 8, d.y + d.h / 2 + 10, 4, 0xffd27f).setStrokeStyle(1, 0x000000);
+    this.add.rectangle(d.x + d.w / 2, floorY - 2, d.w + 4, 5, 0x5a3720).setStrokeStyle(2, 0x000000); // step
+    }
+    pixelText(this, d.x + d.w / 2, d.y + d.h - 20, T.door, 'small',
+      { color: C.text, ...(painted.paintedDoor ? { stroke: '#000', strokeThickness: 4 } : {}) });
 
     // Tables (drawn in front of the mates in their row, behind their pints)
     for (const t of tables) {

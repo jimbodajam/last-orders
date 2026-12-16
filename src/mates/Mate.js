@@ -1,3 +1,4 @@
+import Phaser from 'phaser';
 // Shared base for every mate: seat, pint (visibly draining), happiness, bevvy, sprite, big tap
 // areas, speech bubbles, away/absent state. A mate module (src/mates/<id>.js) extends this and adds
 // only its own meter + tap behaviour, overriding the hooks marked HOOK below.
@@ -87,10 +88,17 @@ export default class Mate {
       .setDepth(this.depth + 3);
     // The glass is too small for a placeholder label ("empty"): hide it.
     for (const o of this.glass.list || []) if (o.type === 'Text') o.setVisible(false);
-    this.beerMaxH = L.pint.h - 6;
-    this.beer = s.add.rectangle(px, py + L.pint.h / 2 - 3, L.pint.w - 6, this.beerMaxH, C.beer)
-      .setOrigin(0.5, 1).setDepth(this.depth + 4);
-    this.foam = s.add.rectangle(px, 0, L.pint.w - 6, 4, C.foam).setOrigin(0.5, 1).setDepth(this.depth + 4);
+    // Beer level: over the placeholder block, or inside the glass art (glass multiplied over the beer).
+    const art = this.glass.isPlaceholder() ? null : L.pint.art;
+    const beerW = art ? art.beerW : L.pint.w - 6;
+    const beerBottom = art ? py + art.beerBottom : py + L.pint.h / 2 - 3;
+    this.beerMaxH = art ? art.beerH : L.pint.h - 6;
+    const beerDepth = art ? this.depth + 2 : this.depth + 4;
+    if (art) {
+      for (const o of this.glass.list) if (o.type === 'Image') o.setScale(art.scale).setBlendMode(Phaser.BlendModes.MULTIPLY);
+    }
+    this.beer = s.add.rectangle(px, beerBottom, beerW, this.beerMaxH, C.beer).setOrigin(0.5, 1).setDepth(beerDepth);
+    this.foam = s.add.rectangle(px, 0, beerW, 4, C.foam).setOrigin(0.5, 1).setDepth(beerDepth);
 
     // Happiness bar under the table edge
     const hb = L.happinessBar;

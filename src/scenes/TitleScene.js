@@ -25,7 +25,7 @@ export default class TitleScene extends Phaser.Scene {
     button(this, width / 2, 430, T.start, () => {
       sfx.unlock();
       sfx.play('tap');
-      this.scene.start('Pub', { pubIndex: 0, resultId: CONFIG.results.default });
+      this.scene.start('Result');
     }, { w: 240, h: 84, size: 'large' });
 
     const mute = button(this, width / 2, 540, '', () => {

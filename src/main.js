@@ -3,7 +3,9 @@ import '@fontsource/press-start-2p/400.css';
 import { CONFIG } from './config.js';
 import BootScene from './scenes/BootScene.js';
 import TitleScene from './scenes/TitleScene.js';
+import ResultScene from './scenes/ResultScene.js';
 import PubScene from './scenes/PubScene.js';
+import EndScene from './scenes/EndScene.js';
 
 // Canvas text needs the webfont loaded first; don't wait forever if it fails.
 const fontReady = Promise.race([
@@ -21,7 +23,7 @@ fontReady.then(() => {
     height: CONFIG.display.height,
     scale: { mode: Phaser.Scale.FIT, autoCenter: Phaser.Scale.CENTER_BOTH },
     input: { activePointers: 2 },
-    scene: [BootScene, TitleScene, PubScene],
+    scene: [BootScene, TitleScene, ResultScene, PubScene, EndScene],
   });
   if (import.meta.env.DEV) window.__game = game; // for poking at state in devtools
 });

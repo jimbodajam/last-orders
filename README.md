@@ -153,4 +153,30 @@ Backgrounds: ask for **portrait 9:16, full scene, no magenta, no people, no text
 
 ## Deploy
 
-TODO: deploy steps (GitHub Pages via `.github/workflows/deploy.yml`) to be added.
+The game is live at **https://jimbodajam.github.io/last-orders/**. That's the link to send to
+the group chat.
+
+How it gets there:
+
+1. Merge (or push) to `main`.
+2. GitHub Actions runs `.github/workflows/deploy.yml`: `npm ci`, `npm run build`, then uploads
+   `dist/` to GitHub Pages. Watch it under the repo's **Actions** tab; it takes a minute or two.
+3. Reload the link on your phone. (If it looks stale, the phone has cached the old page: pull to
+   refresh, or open it in a private tab.)
+
+One-off setup (already done): in the repo's **Settings → Pages**, *Source* is set to
+**GitHub Actions**. The build uses relative paths (`base: './'` in `vite.config.js`), so it
+works under `/last-orders/` without any repo name hard-coded.
+
+To check a production build locally before merging:
+
+```powershell
+npm run build
+```
+
+```powershell
+npm run preview
+```
+
+`npm run preview` also listens on your network, so the phone steps in *Test on your phone* work
+with the port it prints (usually 4173).

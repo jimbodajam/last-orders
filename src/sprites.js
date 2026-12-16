@@ -35,7 +35,7 @@ const stateOf = (key) => {
 
 /**
  * Returns a Container at (x, y): the real sprite if loaded, else a placeholder block.
- * fallback: { w, h, color (0xRRGGBB), label, scale? }
+ * fallback: { w, h, color (0xRRGGBB), label, scale?, showState? (false: label only, no "_state" line) }
  *   scale: optional fixed scale for the real sprite; default fits it in w x h
  *   (whole-number scale when it's bigger than 1, so pixels stay square).
  * Supports setPosition / setVisible / setAlpha / setDepth / destroy, plus:
@@ -45,7 +45,7 @@ const stateOf = (key) => {
  *   isPlaceholder()    true when no real sprite is showing
  */
 export function spriteOrPlaceholder(scene, x, y, key, fallback) {
-  const { w = 64, h = 64, color = 0x888888, label = '', scale } = fallback || {};
+  const { w = 64, h = 64, color = 0x888888, label = '', scale, showState = true } = fallback || {};
   const c = scene.add.container(x, y);
   const rect = scene.add.rectangle(0, 0, w, h, color).setStrokeStyle(2, 0x000000);
   const txt = scene.add.text(0, 0, '', {
@@ -59,7 +59,7 @@ export function spriteOrPlaceholder(scene, x, y, key, fallback) {
   let currentKey = null;
 
   const refreshLabel = () => {
-    const st = stateOf(currentKey);
+    const st = showState ? stateOf(currentKey) : '';
     txt.setText(st ? `${baseLabel}\n${st}` : baseLabel);
   };
 

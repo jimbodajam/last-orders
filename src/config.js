@@ -43,13 +43,17 @@ export const CONFIG = {
     pint: { w: 24, h: 36, offsetY: -12 }, // glass on the table in front of the mate
     happinessBar: { w: 48, h: 6, offsetY: 30 },
     bubble: { offsetY: -96, wrap: 116, sec: 2.2 },
+    hint: { x: 180, y: 522 }, // tutorial tap hints (floor under the table)
+    eventTicker: { x: 180, y: 100 }, // "HIBS FANS IN 18s" under the HUD
+    banner: { x: 180, y: 196 }, // event banners, between bar and door (clear of speech bubbles)
+    mute: { x: 40, y: 604, w: 64, h: 60 }, // bottom-left corner
+    dev: { x: 314, y: 592, w: 52, h: 52, tap: 72, glowColor: 0x9fd8ff, bubbleWrap: 170 }, // bottom-right corner
   },
 
   round: {
     durationSec: 300, // ~5 real minutes per pub
     clockStartMin: 17 * 60, // 5:00pm
     clockEndMin: 25 * 60, // 1:00am closing (minutes since midnight of day 1)
-    lastOrdersWarnSec: 20, // show "LAST ORDERS" this long before closing
   },
 
   kitty: {
@@ -122,21 +126,87 @@ export const CONFIG = {
 
   // Difficulty factor rises across the round: start -> end, shaped by curve (1 = linear, >1 = late spike).
   // Mates multiply their own rates by state.difficulty.
-  ramp: { start: 1.0, end: 1.8, curve: 1.3 },
+  // Starts below 1 so pub 1's opening (the tutorial hints) is gentle.
+  ramp: { start: 0.85, end: 1.9, curve: 1.3 },
 
-  // Football result (screen comes later). Each is a modifier pushed onto state.modifiers.
+  // Football result, picked on the screen after START. Each is a modifier pushed onto state.modifiers.
   // Multiplier keys are read via state.mult(key); unknown keys default to 1.
   results: {
     default: 'draw',
-    hearts: { id: 'hearts', label: 'Hearts win', moodStart: 85, moodDrain: 0.8, fightChance: 1.2 },
-    draw: { id: 'draw', label: 'Draw', moodStart: 70 },
-    hibs: { id: 'hibs', label: 'Hibs win', moodStart: 50, drinkSpeed: 1.25, fightChance: 1.6 },
+    order: ['hearts', 'draw', 'hibs'], // button order on the result screen
+    question: 'HOW DID\nTHE GAME GO?',
+    hearts: {
+      id: 'hearts', label: 'HEARTS WIN', name: 'Hearts win', blurb: 'Mood high. Hibs fans sore.', color: 0x7a1f2b,
+      moodStart: 85, moodDrain: 0.75, fightChance: 1.25,
+    },
+    draw: { id: 'draw', label: 'DRAW', name: 'draw', blurb: 'A normal night. Allegedly.', color: 0x555555, moodStart: 70 },
+    hibs: {
+      id: 'hibs', label: 'HIBS WIN', name: 'Hibs win', blurb: 'Drown the sorrows. Cameron raging.', color: 0x1f6b35,
+      moodStart: 50, drinkSpeed: 1.25, fightChance: 1.7,
+    },
   },
 
-  // Random events (later). Placeholder.
+  // Tap hints at the start of a pub with `tutorial: true` (pub 1), shown in order, hintSec each.
+  tutorial: {
+    hintSec: 4.5,
+    hints: [
+      'TAP AN EMPTY\nPINT: BUY ONE',
+      'TAP THE BAR\nFOR A ROUND',
+      'TAP COINS FOR\nTHE KITTY',
+      'ROSSI PEEKS IN\nTHE DOOR. GRAB HIM',
+      'TAP NICK WHEN\nHE MINGS',
+      'TAP HAMMY WHEN\nHE NEEDS FAGS',
+      'TAP CAMERON TO\nDRAG HIM BACK',
+    ],
+  },
+
+  // Random events (light touch). The gap between events is divided by state.difficulty, so they
+  // come more often late on. None start in the last quietEndSec (the last orders bell has that).
   events: {
-    enabled: false,
-    list: [],
+    enabled: true,
+    firstAfterSec: 45, // after the tutorial hints
+    gapMinSec: 30,
+    gapMaxSec: 50,
+    quietEndSec: 25,
+    list: [
+      {
+        id: 'hibs_fans', weight: 1, durationSec: 20, sfx: 'creak',
+        modifier: { fightChance: 2 }, // Cameron's fight meter rises twice as fast
+        banner: 'HIBS FANS\nWALK IN!', ticker: 'HIBS FANS IN', tickerColor: '#7fe04a',
+        say: ['Oh here we go', 'Dinnae look at them', 'Sit DOWN'],
+      },
+      {
+        id: 'jukebox', weight: 1, durationSec: 10, sfx: 'coin',
+        moodBoost: 8, // instant
+        moodPerSec: 1.2, // extra while it plays
+        banner: 'JUKEBOX\nBANGER!', ticker: 'TUUUNE', tickerColor: '#ffd27f',
+        say: ['TUUUNE!', 'Oh I love this one', 'TURN IT UP'],
+      },
+    ],
+    // Last orders bell: one final round from the bar for a big bonus.
+    lastOrders: {
+      atClockMin: 24 * 60 + 40, // 12:40am (~12 real seconds before closing)
+      banner: 'LAST ORDERS!\nGET A ROUND IN',
+      ticker: 'LAST ORDERS: TAP THE BAR',
+      tickerColor: '#ffd27f',
+      bonusMood: 25,
+      bonusText: 'LAST ROUND!',
+    },
+  },
+
+  // End-screen titles that aren't any one mate's (mates bring their own via getTitles()).
+  // The highest priority is the headline; the next few are listed under it.
+  titles: {
+    babysitter: {
+      title: 'Designated Babysitter', line: 'Closing time. No scraps, no boak, nobody left.', priority: 9,
+      // "Clean win": made it to closing, everyone present, and these stats are 0 for every mate.
+      badKeys: ['fights', 'sick', 'stinkMaxed', 'walkouts'],
+    },
+    lastOrdersHero: { title: 'Last Orders Hero', line: 'Got the last round in.', priority: 2 },
+    earlyDoors: { title: 'Early Doors', line: 'Everyone home before nine. Shocking.', priority: 1, beforeClockMin: 21 * 60 },
+    survivor: { title: 'Survivor', line: 'You got them to closing. Somehow.', priority: 0 },
+    homeTime: { title: 'Home Time', line: 'Not your night. Same again next year.', priority: 0 },
+    alsoMax: 3, // extra titles listed under the headline one
   },
 
   // Ordered mate registry. Adding a mate = one module in src/mates/<module>.js + one entry here.
@@ -181,8 +251,8 @@ export const CONFIG = {
     {
       id: 'cameron', name: 'Cameron', module: 'cameron', color: 0x3f7fd9, drinkSpeed: 0.7, sickProne: 1, // slow drinker
       wander: {
-        firstMinSec: 12,
-        firstMaxSec: 20,
+        firstMinSec: 34, // first wander after the tutorial hints (pub 1 is gentle)
+        firstMaxSec: 42,
         minSec: 16, // between wanders, / (difficulty x mult('wander'))
         maxSec: 28,
         walkSec: 1.2, // walk time each way
@@ -289,7 +359,7 @@ export const CONFIG = {
   // Pubs are level objects. MVP = a crawl of length 1.
   pubs: [
     // background: own art key (falls back to pub_NN, then pub_background tinted by `tint`).
-    { id: 'grays_mill', name: 'The Grays Mill', background: 'pub_01', tint: 0xffffff, rules: [], durationSec: 300 },
+    { id: 'grays_mill', name: 'The Grays Mill', background: 'pub_01', tint: 0xffffff, rules: [], durationSec: 300, tutorial: true },
   ],
 
   // Shared text. Keep it short and punchy.
@@ -310,8 +380,27 @@ export const CONFIG = {
     skint: ["Kitty's skint!", 'Nae money!', 'Empty kitty'],
     absent: 'Aye I\'ll be there in 20',
     lastOrders: 'LAST ORDERS!',
-    closing: "CLOSING TIME!\nYou got them\nthrough the night",
+    closing: 'CLOSING TIME!',
     moodZero: "EVERYONE'S\nGONE HOME",
+    endClosing: 'MADE IT TO\nCLOSING TIME!',
+    endMood: 'EVERYONE WENT\nHOME AT {time}',
+    endAfter: 'After a {result}',
+    endKitty: 'Kitty spent',
+    endRounds: 'Rounds',
+    endMissed: 'Coins missed',
+    endAlso: 'ALSO',
+    devLine: 'The developer never left his laptop.',
+    share: 'SHARE',
+    copied: 'Copied!',
+    shareFail: "Couldn't share",
+    shareTitle: 'Last Orders',
+    shareClosing: 'I got the lads to closing time!',
+    shareMood: 'Everyone went home at {time}.',
     playAgain: 'AGAIN',
+    soundOn: 'SND\nON',
+    soundOff: 'SND\nOFF',
+    dev: 'DEV',
+    devLines: ['Nearly done, one more bug', 'Claude, fix the Rossi bug', "I'll be over in a minute",
+      'It works on my machine', 'Just pushing to main', 'Two minutes, honest'],
   },
 };

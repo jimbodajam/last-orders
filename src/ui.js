@@ -18,8 +18,12 @@ export function pixelText(scene, x, y, str, size = 'medium', style = {}) {
     .setOrigin(0.5);
 }
 
-/** Big rectangular button; hit area never smaller than CONFIG.display.minTap. */
-export function button(scene, x, y, label, onTap, { w = 220, h = 72, color = D.colors.button, size = 'medium' } = {}) {
+/**
+ * Big rectangular button; hit area never smaller than CONFIG.display.minTap.
+ * onUp: fire on release instead of press (needed for navigator.share / clipboard on touch, which
+ * only count pointerup as a user gesture).
+ */
+export function button(scene, x, y, label, onTap, { w = 220, h = 72, color = D.colors.button, size = 'medium', onUp = false } = {}) {
   const W = Math.max(w, D.minTap);
   const H = Math.max(h, D.minTap);
   const c = scene.add.container(x, y);
@@ -28,12 +32,18 @@ export function button(scene, x, y, label, onTap, { w = 220, h = 72, color = D.c
   const txt = pixelText(scene, 0, 2, label, size, { color: D.colors.buttonText });
   c.add([bg, shine, txt]);
   c.setSize(W, H).setInteractive({ useHandCursor: true });
+  let pressed = false;
   c.on('pointerdown', () => {
     c.setScale(0.94);
-    onTap();
+    pressed = true;
+    if (!onUp) onTap();
   });
-  c.on('pointerup', () => c.setScale(1));
-  c.on('pointerout', () => c.setScale(1));
+  c.on('pointerup', () => {
+    c.setScale(1);
+    if (onUp && pressed) onTap();
+    pressed = false;
+  });
+  c.on('pointerout', () => { c.setScale(1); pressed = false; });
   c.label = txt;
   return c;
 }

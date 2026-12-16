@@ -33,21 +33,28 @@ export const CONFIG = {
     },
   },
 
-  // Pub layout (logical px). Seats are computed from the mate count, never hard-coded.
+  // Pub layout (logical px), "layout D". Seats are computed from the mate count, never hard-coded.
+  // Top to bottom: top bar (kitty / pub name / clock), mood bar, bar + door strip, two rows of
+  // tables, event-banner strip at the bottom. Change the strip by editing bar / door only.
   layout: {
-    hudTop: 36, // sign height
-    bar: { x: 0, y: 112, w: 76, h: 150 }, // tap the bar = full round
-    door: { x: 290, y: 112, w: 70, h: 150 }, // Rossi peeks here later
-    tables: { top: 300, bottom: 600, maxPerRow: 4, edgePad: 12 }, // rows of seats behind tables
-    mate: { w: 76, h: 96, offsetY: -68, spriteScale: 1 }, // body drawn this far above the table line; sprites are 96x96, drawn 1:1
-    pint: { w: 24, h: 36, offsetY: -12 }, // glass on the table in front of the mate
-    happinessBar: { w: 48, h: 6, offsetY: 30 },
-    bubble: { offsetY: -128, wrap: 116, sec: 2.2 },
-    hint: { x: 180, y: 522 }, // tutorial tap hints (floor under the table)
-    eventTicker: { x: 180, y: 100 }, // "HIBS FANS IN 18s" under the HUD
-    banner: { x: 180, y: 196 }, // event banners, between bar and door (clear of speech bubbles)
-    mute: { x: 40, y: 604, w: 64, h: 60 }, // bottom-left corner
-    dev: { x: 314, y: 592, w: 52, h: 52, tap: 72, glowColor: 0x9fd8ff, bubbleWrap: 170 }, // bottom-right corner
+    topBar: { h: 34, color: 0x0f3d1f }, // kitty left, pub name (small) centre, clock right
+    moodBar: { y: 40, h: 14, pad: 6 }, // full width, just under the top bar
+    bar: { x: 0, y: 64, w: 80, h: 140 }, // tap the bar = full round (shows "ROUND £x")
+    door: { x: 280, y: 64, w: 80, h: 140 }, // Rossi peeks round it
+    // Rows of mates behind front-on tables. seat.y = the table's centre line. 4 mates -> 2+2.
+    // Rows = min(maxRows, ceil(n / maxPerRow)), balanced (5 -> 3+2, 7 -> 4+3); bodies shrink to fit.
+    tables: { rowY: [372, 558], maxPerRow: 2, maxRows: 2, edgePad: 12, h: 40, inset: 10 },
+    // Body box (sprites are 128x128, drawn 1:1 at full size). bottom = body's bottom edge relative to
+    // the table line (tables cover his waist). gap = min space between bodies in a row.
+    mate: { w: 136, h: 152, bottom: -6, gap: 8, spriteScale: 1 },
+    pint: { w: 24, h: 36, offsetY: -8 }, // glass on the table in front of the mate (from the table line)
+    happinessBar: { w: 48, h: 6, offsetY: 14 }, // on the table's front edge, under the pint
+    bubble: { dy: 24, emptyDy: -14, wrap: 152, sec: 2.2 }, // bubble bottom = body top + dy (empty seat: seat centre + emptyDy)
+    coin: { dx: -44, dy: 30, size: 30, tap: 64 }, // chip-in coin: from the body's top centre (top-left, clear of bubbles and Cameron's "!")
+    banner: { x: 180, y: 598 }, // event banners ("HIBS FANS IN"): the strip under the tables
+    eventTicker: { x: 180, y: 630 }, // "HIBS FANS IN 18s" under the banner
+    // Developer cameo (src/dev.js): hidden for now. Set show: true to put him back at the end of the bar.
+    dev: { show: false, x: 40, y: 236, w: 52, h: 52, tap: 72, glowColor: 0x9fd8ff, bubbleWrap: 170 },
   },
 
   round: {
@@ -126,7 +133,7 @@ export const CONFIG = {
 
   // Difficulty factor rises across the round: start -> end, shaped by curve (1 = linear, >1 = late spike).
   // Mates multiply their own rates by state.difficulty.
-  // Starts below 1 so pub 1's opening (the tutorial hints) is gentle.
+  // Starts below 1 so pub 1's opening is gentle.
   ramp: { start: 0.85, end: 1.9, curve: 1.3 },
 
   // Football result, picked on the screen after START. Each is a modifier pushed onto state.modifiers.
@@ -146,17 +153,27 @@ export const CONFIG = {
     },
   },
 
-  // Tap hints at the start of a pub with `tutorial: true` (pub 1), shown in order, hintSec each.
+  // One-time intro, on pubs with `tutorial: true` (pub 1). Plays when the round starts unless this
+  // device has seen it (localStorage `storageKey`); the title screen's HOW TO PLAY clears the flag.
+  // The game is paused while it shows. Each step highlights a target:
+  //   target: 'pint' | 'coin' | 'body' (a mate: `mate` id, else the first one here) | 'bar' | 'door'
+  //   demo:   passed to mate.introDemo(demo, on) to fake the look for the step ('empty', 'green',
+  //           'self' = the mate module's own thing, e.g. Nick's stink, Rossi's head round the door)
   tutorial: {
-    hintSec: 4.5,
-    hints: [
-      'TAP AN EMPTY\nPINT: BUY ONE',
-      'TAP THE BAR\nFOR A ROUND',
-      'TAP COINS FOR\nTHE KITTY',
-      'ROSSI PEEKS IN\nTHE DOOR. GRAB HIM',
-      'TAP NICK WHEN\nHE MINGS',
-      'TAP HAMMY WHEN\nHE NEEDS FAGS',
-      'TAP CAMERON TO\nDRAG HIM BACK',
+    storageKey: 'lastOrders.introSeen',
+    counter: '{i} OF {n}',
+    next: 'TAP TO GO ON',
+    last: "TAP TO START. GOOD LUCK",
+    dim: 0.7, // screen dim behind the highlight
+    pad: 8, // highlight margin round the target
+    wrap: 260, // bubble text width
+    steps: [
+      { target: 'pint', mate: 'hammy', demo: 'empty', text: 'EMPTY PINT? TAP IT TO BUY HIM ANOTHER' },
+      { target: 'bar', text: 'TAP THE BAR FOR A ROUND. CHEAPER, AND THE LADS LOVE IT' },
+      { target: 'coin', mate: 'cameron', text: 'COIN OVER A HEID? TAP IT QUICK. TOPS UP THE KITTY' },
+      { target: 'body', mate: 'nick', demo: 'self', text: 'NICK MINGS. TAP HIM TO SEND HIM FOR A WASH' },
+      { target: 'body', mate: 'cameron', demo: 'green', text: 'GONE GREEN? TAP HIM OUTSIDE FOR AIR. OR HE BOAKS' },
+      { target: 'door', mate: 'rossi', demo: 'self', text: 'ROSSI PEEKS ROUND THE DOOR. TAP HIM BEFORE HE BOTTLES IT' },
     ],
   },
 
@@ -164,7 +181,7 @@ export const CONFIG = {
   // come more often late on. None start in the last quietEndSec (the last orders bell has that).
   events: {
     enabled: true,
-    firstAfterSec: 45, // after the tutorial hints
+    firstAfterSec: 45, // gentle start
     gapMinSec: 30,
     gapMaxSec: 50,
     quietEndSec: 25,
@@ -232,6 +249,7 @@ export const CONFIG = {
         washSec: 4, // away at the toilets (pint not drunk)
         cleanLookSec: 4, // `nick_clean` + sparkle after a wash
         lineColor: 0x7fe04a,
+        linesDy: 20, // stink lines rise from this far below the top of his body box
       },
       text: {
         complain: ['Christ, Nick', 'Is that you, Nick?', 'Mingin', 'Gonnae no, Nick'],
@@ -251,14 +269,15 @@ export const CONFIG = {
     {
       id: 'cameron', name: 'Cameron', module: 'cameron', color: 0x3f7fd9, drinkSpeed: 0.7, sickProne: 1, // slow drinker
       wander: {
-        firstMinSec: 34, // first wander after the tutorial hints (pub 1 is gentle)
+        firstMinSec: 34, // first wander (pub 1 is gentle)
         firstMaxSec: 42,
         minSec: 16, // between wanders, / (difficulty x mult('wander'))
         maxSec: 28,
         walkSec: 1.2, // walk time each way
-        spot: { x: 183, y: 205 }, // the strangers' table
-        strangers: { dx: 46, w: 36, h: 52, color: 0x777777 },
-        table: { w: 70, h: 18, dy: 30, color: 0x5a3720 },
+        spot: { x: 180, y: 140 }, // the strangers' table: middle of the bar/door strip (his body centre there)
+        bodyScale: 0.7, // his body box shrinks to this at the strangers' table (fits between them)
+        strangers: { dx: 74, w: 40, h: 60, color: 0x777777 },
+        table: { w: 40, h: 18, dy: 46, color: 0x5a3720 },
       },
       fight: {
         max: 100,
@@ -272,7 +291,7 @@ export const CONFIG = {
         scrapSec: 2.2, // dust cloud before the bouncer drags him out
         bouncerWalkSec: 0.9,
         powEverySec: 0.45,
-        bouncer: { w: 60, h: 72, color: 0x4a4a4a, standDx: 30 },
+        bouncer: { w: 72, h: 96, color: 0x4a4a4a, standDx: 40 },
         barredSec: 60,
         colors: { yellow: '#ffe14a', orange: '#ff9a2e', red: '#ff3b2e' },
       },
@@ -302,7 +321,7 @@ export const CONFIG = {
         happinessPerSecOut: -6,
         moodPerSecOut: -0.8, // agitated with no fags
         nagEverySec: 3.5,
-        icon: { dx: 36, dy: -14, w: 18, h: 24, color: 0xeeeeee },
+        icon: { dx: 42, dy: -8, w: 18, h: 24, color: 0xeeeeee }, // fag packet on the table (from the pint), count under it,
       },
       text: {
         needFag: ['Need a fag', 'Gasping here', 'Anyone got a fag?'],
@@ -324,7 +343,7 @@ export const CONFIG = {
         rarerMult: 1.8,
         peekSecStart: 1.5, // how long his head is round the door at 5pm...
         peekSecEnd: 0.9, // ...and at closing
-        peek: { w: 48, h: 64, dx: -8, tapW: 80, tapH: 120 },
+        peek: { w: 56, h: 80, dx: -4, tapW: 80, tapH: 140 },
         catchMoodBonus: 15,
       },
       jacket: {
@@ -369,6 +388,7 @@ export const CONFIG = {
     start: 'START',
     muteOn: 'SOUND: OFF',
     muteOff: 'SOUND: ON',
+    howToPlay: 'HOW TO PLAY',
     bar: 'BAR',
     barHint: 'ROUND',
     door: 'DOOR',
@@ -397,8 +417,6 @@ export const CONFIG = {
     shareClosing: 'I got the lads to closing time!',
     shareMood: 'Everyone went home at {time}.',
     playAgain: 'AGAIN',
-    soundOn: 'SND\nON',
-    soundOff: 'SND\nOFF',
     dev: 'DEV',
     devLines: ['Nearly done, one more bug', 'Claude, fix the Rossi bug', "I'll be over in a minute",
       'It works on my machine', 'Just pushing to main', 'Two minutes, honest'],

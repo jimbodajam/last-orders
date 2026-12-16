@@ -6,10 +6,11 @@ import { computeSeats } from '../seats.js';
 import { createMates } from '../mates/index.js';
 import { spriteOrPlaceholder, pubBackground } from '../sprites.js';
 import { sfx } from '../sfx.js';
-import { pixelText, button, pick } from '../ui.js';
+import { pixelText, pick } from '../ui.js';
 import { EventDirector } from '../events.js';
 import { DevCameo } from '../dev.js';
 import { collectTitles } from '../titles.js';
+import { Intro, introSeen } from '../intro.js';
 
 const D = CONFIG.display;
 const C = D.colors;
@@ -37,38 +38,13 @@ export default class PubScene extends Phaser.Scene {
     this.drawHud();
     this.mates = createMates(this, this.state, seats);
     this.events = new EventDirector(this);
-    this.dev = new DevCameo(this);
-    this.drawMute();
-    this.hintIdx = this.pub.tutorial ? 0 : Infinity;
-    this.hintT = 0;
-  }
-
-  drawMute() {
-    const m = L.mute;
-    const label = () => (sfx.isMuted() ? T.soundOff : T.soundOn);
-    const b = button(this, m.x, m.y, label(), () => {
-      sfx.setMuted(!sfx.isMuted());
-      sfx.unlock();
-      sfx.play('tap');
-      b.label.setText(label());
-    }, { w: m.w, h: m.h, color: 0x333333, size: 'small' }).setDepth(150);
-  }
-
-  /** Tutorial tap hints (pub.tutorial): CONFIG.tutorial.hints in order, hintSec each. */
-  updateHints(dt) {
-    const H = CONFIG.tutorial;
-    if (this.hintIdx >= H.hints.length) {
-      this.hint.setVisible(false);
-      return;
-    }
-    this.hintT += dt;
-    if (this.hintT >= H.hintSec) {
-      this.hintT = 0;
-      this.hintIdx++;
-      if (this.hintIdx >= H.hints.length) return this.hint.setVisible(false);
-    }
-    this.hint.setText(H.hints[this.hintIdx]).setVisible(!this.banner.visible);
-    this.hint.setAlpha(0.75 + 0.25 * Math.sin(this.time.now / 160));
+    // Developer cameo: code and config kept, hidden until CONFIG.layout.dev.show (end of the bar).
+    this.dev = L.dev.show ? new DevCameo(this) : null;
+    // Lay everything out once (icons, meters) so the paused intro shows a real-looking pub.
+    for (const m of this.mates) m.update(0);
+    this.updateHud();
+    // One-time intro on tutorial pubs: the round is paused until it's done.
+    this.intro = this.pub.tutorial && !introSeen() ? new Intro(this, () => { this.intro = null; }) : null;
   }
 
   setTicker(text, color = C.text) {
@@ -86,14 +62,11 @@ export default class PubScene extends Phaser.Scene {
       // No art: add a darker floor and tinsel over the flat colour.
       this.add.rectangle(width / 2, (L.bar.y + L.bar.h + height) / 2, width, height - L.bar.y - L.bar.h, C.floor, 0.7);
       // tinsel
+      const ty = (L.moodBar.y + L.moodBar.h + L.bar.y) / 2;
       for (let x = 0; x < width; x += 24) {
-        this.add.circle(x + 12, L.bar.y - 4 + (x % 48 ? 4 : 0), 4, x % 48 ? 0xd94040 : 0x40b040);
+        this.add.circle(x + 12, ty + (x % 48 ? 2 : -2), 3, x % 48 ? 0xd94040 : 0x40b040);
       }
     }
-
-    // Pub sign
-    this.add.rectangle(width / 2, L.hudTop / 2, width, L.hudTop, C.sign).setStrokeStyle(3, 0x000000);
-    pixelText(this, width / 2, L.hudTop / 2 + 1, this.pub.name.toUpperCase(), 'medium', { color: C.signText });
 
     // Bar (left): tap for a full round
     const b = L.bar;
@@ -116,28 +89,37 @@ export default class PubScene extends Phaser.Scene {
     // Tables (drawn in front of the mates in their row, behind their pints)
     for (const t of tables) {
       const depth = 12 + t.row * 10;
-      this.add.rectangle((t.x0 + t.x1) / 2, t.y, t.x1 - t.x0, 40, C.table).setStrokeStyle(3, C.tableEdge).setDepth(depth);
-      this.add.rectangle((t.x0 + t.x1) / 2, t.y - 16, t.x1 - t.x0 - 6, 4, 0x8a5a36).setDepth(depth);
+      const th = L.tables.h;
+      this.add.rectangle((t.x0 + t.x1) / 2, t.y, t.x1 - t.x0, th, C.table).setStrokeStyle(3, C.tableEdge).setDepth(depth);
+      this.add.rectangle((t.x0 + t.x1) / 2, t.y - th / 2 + 4, t.x1 - t.x0 - 6, 4, 0x8a5a36).setDepth(depth);
     }
   }
 
   drawHud() {
     const { width } = this.scale;
-    const y = L.hudTop + 16;
-    pixelText(this, 8, y, T.mood, 'small', { color: C.text }).setOrigin(0, 0.5).setDepth(150);
-    this.moodBg = this.add.rectangle(56, y, width - 64, 16, 0x000000).setOrigin(0, 0.5).setDepth(150);
-    this.moodFill = this.add.rectangle(58, y, width - 68, 12, C.good).setOrigin(0, 0.5).setDepth(151);
+    // Top bar: kitty | pub name | clock
+    const tb = L.topBar;
+    const y = tb.h / 2;
+    this.add.rectangle(width / 2, y, width, tb.h, tb.color).setStrokeStyle(3, 0x000000).setDepth(149);
+    pixelText(this, 8, 9, T.kitty, 'small', { color: C.dim }).setOrigin(0, 0.5).setDepth(150);
+    this.kittyText = pixelText(this, 8, 24, '', 'medium', { color: C.text }).setOrigin(0, 0.5).setDepth(150);
+    pixelText(this, width / 2, y + 1, this.pub.name.toUpperCase(), 'small', { color: C.signText }).setDepth(150);
+    this.clockText = pixelText(this, width - 8, y + 1, '', 'medium', { color: C.signText }).setOrigin(1, 0.5).setDepth(150);
 
-    const y2 = L.hudTop + 46;
-    this.kittyText = pixelText(this, 8, y2, '', 'medium', { color: C.text }).setOrigin(0, 0.5).setDepth(150);
-    this.clockText = pixelText(this, width - 8, y2, '', 'medium', { color: C.signText }).setOrigin(1, 0.5).setDepth(150);
-    this.banner = pixelText(this, L.banner.x, L.banner.y, '', 'large', { color: C.signText, stroke: '#000', strokeThickness: 6 })
+    // Mood bar: full width under the top bar, label on top of it
+    const mb = L.moodBar;
+    const my = mb.y + mb.h / 2;
+    this.moodBg = this.add.rectangle(mb.pad, my, width - mb.pad * 2, mb.h, 0x000000).setOrigin(0, 0.5)
+      .setStrokeStyle(2, 0x000000).setDepth(150);
+    this.moodFill = this.add.rectangle(mb.pad + 2, my, width - mb.pad * 2 - 4, mb.h - 4, C.good).setOrigin(0, 0.5).setDepth(151);
+    pixelText(this, mb.pad + 6, my + 1, T.mood, 'small', { color: '#ffffff', stroke: '#000', strokeThickness: 3 })
+      .setOrigin(0, 0.5).setDepth(152);
+
+    // Event banners + ticker: the strip under the tables
+    this.banner = pixelText(this, L.banner.x, L.banner.y, '', 'medium', { color: C.signText, stroke: '#000', strokeThickness: 5 })
       .setDepth(160).setVisible(false);
     this.ticker = pixelText(this, L.eventTicker.x, L.eventTicker.y, '', 'small', { stroke: '#000', strokeThickness: 4 })
       .setDepth(150).setVisible(false);
-    this.hint = pixelText(this, L.hint.x, L.hint.y, '', 'medium', {
-      color: C.signText, backgroundColor: '#000000aa', padding: { x: 8, y: 8 },
-    }).setDepth(155).setVisible(false);
   }
 
   updateHud() {
@@ -148,7 +130,7 @@ export default class PubScene extends Phaser.Scene {
     if (s.mood <= CONFIG.mood.lowWarn) this.moodFill.setAlpha(0.5 + 0.5 * Math.abs(Math.sin(this.time.now / 120)));
     else this.moodFill.setAlpha(1);
 
-    this.kittyText.setText(`${T.kitty} ${money(s.kitty)}`);
+    this.kittyText.setText(money(s.kitty));
     this.kittyText.setColor(s.skint ? (Math.floor(this.time.now / 250) % 2 ? '#e0453a' : C.text) : C.text);
     this.clockText.setText(s.clockText);
     const n = this.mates.filter((m) => m.atTable).length;
@@ -172,7 +154,7 @@ export default class PubScene extends Phaser.Scene {
     mate.givePint(false);
     s.changeMood(CONFIG.mood.pintBonus);
     sfx.play('pour');
-    this.floatText(this.kittyText.x + 200, this.kittyText.y, `-${money(s.pintPrice)}`, '#e0453a');
+    this.floatText(this.kittyText.x + 64, L.moodBar.y + 24, `-${money(s.pintPrice)}`, '#e0453a');
     return true;
   }
 
@@ -193,7 +175,7 @@ export default class PubScene extends Phaser.Scene {
     const bonus = this.events.onRound();
     this.floatText(L.bar.x + L.bar.w + 60, L.bar.y + 60, bonus ?? pick(T.roundCheer), C.signText);
     if (bonus) this.cameras.main.flash(200, 255, 210, 127);
-    this.floatText(this.kittyText.x + 200, this.kittyText.y, `-${money(cost)}`, '#e0453a');
+    this.floatText(this.kittyText.x + 64, L.moodBar.y + 24, `-${money(cost)}`, '#e0453a');
     return true;
   }
 
@@ -207,20 +189,34 @@ export default class PubScene extends Phaser.Scene {
 
   // ------------------------------------------------------------------ chip-in coins
 
+  /** Where a chip-in coin floats over a mate's head. */
+  coinPos(mate) {
+    return { x: mate.bodyX + L.coin.dx * mate.size, y: mate.bodyTop + L.coin.dy * mate.size };
+  }
+
+  /** Coin + amount label as one container (also used by the intro). */
+  drawCoin(x, y, amount) {
+    const c = this.add.container(x, y);
+    const coin = spriteOrPlaceholder(this, 0, 0, 'coin', { w: L.coin.size, h: L.coin.size, color: 0xffd23f, label: '' });
+    for (const o of coin.list || []) if (o.type === 'Text') o.setVisible(false);
+    const label = pixelText(this, 0, -L.coin.size / 2 - 10, money(amount), 'small', {
+      color: '#ffd23f', stroke: '#000', strokeThickness: 4,
+    });
+    c.add([coin, label]);
+    c.coin = coin;
+    return c;
+  }
+
   spawnChipIn() {
     const who = this.mates.filter((m) => m.atTable);
     if (!who.length) return;
     const mate = pick(who);
     const amount = pick(CONFIG.kitty.chipIn.amounts);
-    const x = mate.bodyX;
-    const y = mate.bodyY - L.mate.h / 2 - 22;
-    const coin = spriteOrPlaceholder(this, x, y, 'coin', { w: 30, h: 30, color: 0xffd23f, label: '' }).setDepth(110);
-    const label = pixelText(this, x, y - 26, money(amount), 'small', {
-      color: '#ffd23f', stroke: '#000', strokeThickness: 4,
-    }).setDepth(111);
-    const zone = this.add.zone(x, y - 8, D.minTap + 4, D.minTap + 4).setInteractive().setDepth(112);
-    const entry = { coin, label, zone, life: CONFIG.kitty.chipIn.lifetimeSec, amount };
-    this.tweens.add({ targets: [coin, label], y: '-=6', duration: 300, yoyo: true, repeat: -1 });
+    const { x, y } = this.coinPos(mate);
+    const coin = this.drawCoin(x, y, amount).setDepth(110);
+    const zone = this.add.zone(x, y - 6, L.coin.tap, L.coin.tap).setInteractive().setDepth(112);
+    const entry = { coin, zone, life: CONFIG.kitty.chipIn.lifetimeSec, amount };
+    this.tweens.add({ targets: coin, y: '-=6', duration: 300, yoyo: true, repeat: -1 });
     zone.on('pointerdown', () => {
       if (this.state.over) return;
       this.state.addKitty(amount);
@@ -233,7 +229,6 @@ export default class PubScene extends Phaser.Scene {
 
   removeCoin(entry) {
     entry.coin.destroy();
-    entry.label.destroy();
     entry.zone.destroy();
     this.coins = this.coins.filter((c) => c !== entry);
   }
@@ -261,7 +256,7 @@ export default class PubScene extends Phaser.Scene {
 
   update(time, delta) {
     const s = this.state;
-    if (s.over) return;
+    if (s.over || this.intro) return; // paused while the intro is up
     const dt = Math.min(delta / 1000, 0.1);
 
     for (const m of this.mates) m.update(dt);
@@ -278,8 +273,7 @@ export default class PubScene extends Phaser.Scene {
     s.changeMood(dMood * dt);
 
     this.events.update(dt);
-    this.dev.update(dt);
-    this.updateHints(dt);
+    this.dev?.update(dt);
 
     const outcome = s.update(dt);
     this.updateHud();
@@ -298,7 +292,6 @@ export default class PubScene extends Phaser.Scene {
   endRound(outcome) {
     for (const c of [...this.coins]) this.removeCoin(c);
     for (const m of this.mates) m.clearBubble();
-    this.hint.setVisible(false);
     this.setTicker('');
     sfx.play(outcome === 'closing' ? 'bell' : 'splash');
     this.showBanner(outcome === 'closing' ? T.closing : T.moodZero, 2000);

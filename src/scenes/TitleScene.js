@@ -2,6 +2,7 @@ import Phaser from 'phaser';
 import { CONFIG } from '../config.js';
 import { sfx } from '../sfx.js';
 import { pixelText, button } from '../ui.js';
+import { setIntroSeen } from '../intro.js';
 
 const T = CONFIG.text;
 
@@ -28,12 +29,20 @@ export default class TitleScene extends Phaser.Scene {
       this.scene.start('Result');
     }, { w: 240, h: 84, size: 'large' });
 
-    const mute = button(this, width / 2, 540, '', () => {
+    // Clears the "intro seen" flag and starts: the how-to-play intro runs again in the pub.
+    button(this, width / 2, 516, T.howToPlay, () => {
+      setIntroSeen(false);
+      sfx.unlock();
+      sfx.play('tap');
+      this.scene.start('Result');
+    }, { w: 240, h: 64, size: 'small' });
+
+    const mute = button(this, width / 2, 596, '', () => {
       sfx.setMuted(!sfx.isMuted());
       sfx.unlock();
       sfx.play('tap');
       label();
-    }, { w: 240, h: 64, color: 0x333333, size: 'small' });
+    }, { w: 240, h: 60, color: 0x333333, size: 'small' });
     const label = () => mute.label.setText(sfx.isMuted() ? T.muteOn : T.muteOff);
     label();
   }

@@ -41,7 +41,7 @@ when the dev server starts or the site is built).
 
 ### Needed files
 
-All characters and props are 96×96; backgrounds are 360×640 (portrait).
+All characters and props are 128×128; backgrounds are 360×640 (portrait).
 
 | File | What |
 |------|------|
@@ -80,7 +80,7 @@ All characters and props are 96×96; backgrounds are 360×640 (portrait).
    ```
 
    For characters and props it removes the magenta (including slightly-off magenta and the
-   pinkish edge pixels), trims the empty space, shrinks to fit 96×96 (keeping the shape, centred)
+   pinkish edge pixels), trims the empty space, shrinks to fit 128×128 (keeping the shape, centred)
    with hard pixel edges. Backgrounds (`pub_background`, `pub_NN`, `street_walk`,
    `pizzeria_1926`) are cropped to fill 360×640 instead, with no magenta removal. Results go to
    `public/sprites/`, with one log line per file.

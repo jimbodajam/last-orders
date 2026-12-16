@@ -180,7 +180,7 @@ export const CONFIG = {
       { target: 'pint', mate: 'hammy', demo: 'empty', text: 'EMPTY PINT? TAP IT TO BUY HIM ANOTHER' },
       { target: 'bar', text: 'TAP THE BAR FOR A ROUND. CHEAPER, AND THE LADS LOVE IT' },
       { target: 'coin', mate: 'cameron', text: 'COIN OVER A HEID? TAP IT QUICK. TOPS UP THE KITTY' },
-      { target: 'body', mate: 'nick', demo: 'self', text: 'NICK MINGS. TAP HIM TO SEND HIM FOR A WASH' },
+      { target: 'body', mate: 'nick', demo: 'self', text: 'UNCLE SMELLY. TAP HIM TO SEND HIM FOR A WASH' },
       { target: 'body', mate: 'cameron', demo: 'green', text: 'GONE GREEN? TAP HIM OUTSIDE FOR AIR. OR HE BOAKS' },
       { target: 'door', mate: 'rossi', demo: 'self', text: 'ROSSI PEEKS ROUND THE DOOR. TAP HIM BEFORE HE BOTTLES IT' },
     ],

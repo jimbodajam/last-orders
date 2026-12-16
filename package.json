@@ -10,6 +10,7 @@
     "sprites": "node scripts/sprites.mjs"
   },
   "dependencies": {
+    "@fontsource/press-start-2p": "^5.3.1",
     "phaser": "^3.90.0"
   },
   "devDependencies": {

@@ -1,0 +1,40 @@
+import Phaser from 'phaser';
+import { CONFIG } from '../config.js';
+import { sfx } from '../sfx.js';
+import { pixelText, button } from '../ui.js';
+
+const T = CONFIG.text;
+
+export default class TitleScene extends Phaser.Scene {
+  constructor() { super('Title'); }
+
+  create() {
+    const { width, height } = this.scale;
+    const C = CONFIG.display.colors;
+    this.add.rectangle(width / 2, height / 2, width, height, C.wall);
+    this.add.rectangle(width / 2, height - 90, width, 180, C.floor);
+
+    pixelText(this, width / 2, 150, T.title, 'huge', { color: C.signText, stroke: '#000', strokeThickness: 8 });
+    pixelText(this, width / 2, 250, T.subtitle, 'small', { color: C.text });
+
+    // A wee pint for flavour
+    this.add.rectangle(width / 2, 330, 36, 52, C.glass).setStrokeStyle(2, 0x000000);
+    this.add.rectangle(width / 2, 354, 30, 40, C.beer).setOrigin(0.5, 1);
+    this.add.rectangle(width / 2, 314, 30, 6, C.foam).setOrigin(0.5, 1);
+
+    button(this, width / 2, 430, T.start, () => {
+      sfx.unlock();
+      sfx.play('tap');
+      this.scene.start('Pub', { pubIndex: 0, resultId: CONFIG.results.default });
+    }, { w: 240, h: 84, size: 'large' });
+
+    const mute = button(this, width / 2, 540, '', () => {
+      sfx.setMuted(!sfx.isMuted());
+      sfx.unlock();
+      sfx.play('tap');
+      label();
+    }, { w: 240, h: 64, color: 0x333333, size: 'small' });
+    const label = () => mute.label.setText(sfx.isMuted() ? T.muteOn : T.muteOff);
+    label();
+  }
+}

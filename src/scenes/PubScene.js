@@ -1,0 +1,278 @@
+// One pub = one round, 5:00pm to closing. Generic over the mate registry: no per-mate code here.
+import Phaser from 'phaser';
+import { CONFIG } from '../config.js';
+import { GameState } from '../state.js';
+import { computeSeats } from '../seats.js';
+import { createMates } from '../mates/index.js';
+import { spriteOrPlaceholder, pubBackground } from '../sprites.js';
+import { sfx } from '../sfx.js';
+import { pixelText, button, pick } from '../ui.js';
+
+const D = CONFIG.display;
+const C = D.colors;
+const L = CONFIG.layout;
+const T = CONFIG.text;
+
+const money = (v) => `£${Number.isInteger(Math.round(v * 100) / 100) ? Math.round(v) : v.toFixed(2)}`;
+
+export default class PubScene extends Phaser.Scene {
+  constructor() { super('Pub'); }
+
+  init(data) {
+    this.pubIndex = data?.pubIndex ?? 0;
+    this.resultId = data?.resultId ?? CONFIG.results.default;
+  }
+
+  create() {
+    this.pub = CONFIG.pubs[this.pubIndex];
+    this.state = new GameState({ pub: this.pub, resultId: this.resultId });
+    this.coins = [];
+    this.nextChipIn = CONFIG.kitty.chipIn.firstDelaySec;
+    this.lastOrdersShown = false;
+
+    const { seats, tables } = computeSeats(CONFIG.mates.length);
+    this.drawPub(tables);
+    this.drawHud();
+    this.mates = createMates(this, this.state, seats);
+  }
+
+  // ------------------------------------------------------------------ scenery
+
+  drawPub(tables) {
+    const { width, height } = this.scale;
+    // pub_NN art, else tinted pub_background, else a flat tinted colour (sprites.js decides).
+    const bg = pubBackground(this, this.pub, this.pubIndex);
+    if (bg.type === 'Rectangle') {
+      // No art: add a darker floor and tinsel over the flat colour.
+      this.add.rectangle(width / 2, (L.bar.y + L.bar.h + height) / 2, width, height - L.bar.y - L.bar.h, C.floor, 0.7);
+      // tinsel
+      for (let x = 0; x < width; x += 24) {
+        this.add.circle(x + 12, L.bar.y - 4 + (x % 48 ? 4 : 0), 4, x % 48 ? 0xd94040 : 0x40b040);
+      }
+    }
+
+    // Pub sign
+    this.add.rectangle(width / 2, L.hudTop / 2, width, L.hudTop, C.sign).setStrokeStyle(3, 0x000000);
+    pixelText(this, width / 2, L.hudTop / 2 + 1, this.pub.name.toUpperCase(), 'medium', { color: C.signText });
+
+    // Bar (left): tap for a full round
+    const b = L.bar;
+    this.add.rectangle(b.x + b.w / 2, b.y + b.h / 2, b.w, b.h, C.bar).setStrokeStyle(3, 0x000000);
+    for (let i = 0; i < 3; i++) this.add.rectangle(b.x + 18 + i * 20, b.y + 34, 8, 30, 0xc0c0c0).setStrokeStyle(2, 0x000000);
+    pixelText(this, b.x + b.w / 2, b.y + 72, T.bar, 'medium', { color: C.signText });
+    pixelText(this, b.x + b.w / 2, b.y + 98, T.barHint, 'small', { color: C.text });
+    this.roundPriceText = pixelText(this, b.x + b.w / 2, b.y + 118, '', 'small', { color: C.signText });
+    this.barZone = this.add.zone(b.x + b.w / 2, b.y + b.h / 2, Math.max(b.w, D.minTap), Math.max(b.h, D.minTap))
+      .setInteractive();
+    this.barZone.on('pointerdown', () => this.buyRound());
+
+    // Door (right)
+    const d = L.door;
+    this.add.rectangle(d.x + d.w / 2, d.y + d.h / 2, d.w, d.h, C.door).setStrokeStyle(3, 0x000000);
+    this.add.rectangle(d.x + d.w / 2, d.y + 36, d.w - 24, 40, 0x9fc6d8, 0.5);
+    this.add.circle(d.x + 14, d.y + d.h / 2 + 10, 4, 0xffd27f);
+    pixelText(this, d.x + d.w / 2, d.y + d.h - 20, T.door, 'small', { color: C.text });
+
+    // Tables (drawn in front of the mates in their row, behind their pints)
+    for (const t of tables) {
+      const depth = 12 + t.row * 10;
+      this.add.rectangle((t.x0 + t.x1) / 2, t.y, t.x1 - t.x0, 40, C.table).setStrokeStyle(3, C.tableEdge).setDepth(depth);
+      this.add.rectangle((t.x0 + t.x1) / 2, t.y - 16, t.x1 - t.x0 - 6, 4, 0x8a5a36).setDepth(depth);
+    }
+  }
+
+  drawHud() {
+    const { width } = this.scale;
+    const y = L.hudTop + 16;
+    pixelText(this, 8, y, T.mood, 'small', { color: C.text }).setOrigin(0, 0.5).setDepth(150);
+    this.moodBg = this.add.rectangle(56, y, width - 64, 16, 0x000000).setOrigin(0, 0.5).setDepth(150);
+    this.moodFill = this.add.rectangle(58, y, width - 68, 12, C.good).setOrigin(0, 0.5).setDepth(151);
+
+    const y2 = L.hudTop + 46;
+    this.kittyText = pixelText(this, 8, y2, '', 'medium', { color: C.text }).setOrigin(0, 0.5).setDepth(150);
+    this.clockText = pixelText(this, width - 8, y2, '', 'medium', { color: C.signText }).setOrigin(1, 0.5).setDepth(150);
+    this.banner = pixelText(this, width / 2, 270, '', 'large', { color: C.signText, stroke: '#000', strokeThickness: 6 })
+      .setDepth(160).setVisible(false);
+  }
+
+  updateHud() {
+    const s = this.state;
+    const frac = s.mood / CONFIG.mood.max;
+    this.moodFill.scaleX = frac;
+    this.moodFill.fillColor = s.mood > 60 ? C.good : s.mood > CONFIG.mood.lowWarn ? C.warn : C.bad;
+    if (s.mood <= CONFIG.mood.lowWarn) this.moodFill.setAlpha(0.5 + 0.5 * Math.abs(Math.sin(this.time.now / 120)));
+    else this.moodFill.setAlpha(1);
+
+    this.kittyText.setText(`${T.kitty} ${money(s.kitty)}`);
+    this.kittyText.setColor(s.skint ? (Math.floor(this.time.now / 250) % 2 ? '#e0453a' : C.text) : C.text);
+    this.clockText.setText(s.clockText);
+    const n = this.mates.filter((m) => m.atTable).length;
+    this.roundPriceText.setText(money(s.roundPrice(n)));
+  }
+
+  floatText(x, y, str, color = C.text) {
+    const t = pixelText(this, x, y, str, 'medium', { color, stroke: '#000', strokeThickness: 4 }).setDepth(170);
+    this.tweens.add({ targets: t, y: y - 40, alpha: 0, duration: 900, onComplete: () => t.destroy() });
+  }
+
+  // ------------------------------------------------------------------ buying
+
+  /** Buy one pint for `mate` from the kitty. Returns true if bought. */
+  buyPint(mate) {
+    const s = this.state;
+    if (s.over || !mate.atTable) return false;
+    if (!s.spend(s.pintPrice)) return this.skintFeedback(mate);
+    s.stats.pintsBought++;
+    mate.givePint(false);
+    s.changeMood(CONFIG.mood.pintBonus);
+    sfx.play('pour');
+    this.floatText(this.kittyText.x + 200, this.kittyText.y, `-${money(s.pintPrice)}`, '#e0453a');
+    return true;
+  }
+
+  /** Full round from the bar for everyone at the table: discounted, with a mood bonus. */
+  buyRound() {
+    const s = this.state;
+    if (s.over) return false;
+    const drinkers = this.mates.filter((m) => m.atTable);
+    if (!drinkers.length) return false;
+    const cost = s.roundPrice(drinkers.length);
+    if (!s.spend(cost)) return this.skintFeedback(null);
+    s.stats.roundsBought++;
+    s.stats.pintsBought += drinkers.length;
+    for (const m of drinkers) m.givePint(true);
+    s.changeMood(CONFIG.mood.roundBonus);
+    sfx.play('till');
+    sfx.play('pour');
+    this.floatText(L.bar.x + L.bar.w + 60, L.bar.y + 60, pick(T.roundCheer), C.signText);
+    this.floatText(this.kittyText.x + 200, this.kittyText.y, `-${money(cost)}`, '#e0453a');
+    return true;
+  }
+
+  skintFeedback(mate) {
+    sfx.play('tap');
+    if (mate) mate.say(pick(T.skint), 1.2);
+    else this.floatText(L.bar.x + L.bar.w + 60, L.bar.y + 60, pick(T.skint), '#e0453a');
+    this.cameras.main.shake(120, 0.004);
+    return false;
+  }
+
+  // ------------------------------------------------------------------ chip-in coins
+
+  spawnChipIn() {
+    const who = this.mates.filter((m) => m.atTable);
+    if (!who.length) return;
+    const mate = pick(who);
+    const amount = pick(CONFIG.kitty.chipIn.amounts);
+    const x = mate.bodyX;
+    const y = mate.bodyY - L.mate.h / 2 - 22;
+    const coin = spriteOrPlaceholder(this, x, y, 'coin', { w: 30, h: 30, color: 0xffd23f, label: '' }).setDepth(110);
+    const label = pixelText(this, x, y - 26, money(amount), 'small', {
+      color: '#ffd23f', stroke: '#000', strokeThickness: 4,
+    }).setDepth(111);
+    const zone = this.add.zone(x, y - 8, D.minTap + 4, D.minTap + 4).setInteractive().setDepth(112);
+    const entry = { coin, label, zone, life: CONFIG.kitty.chipIn.lifetimeSec, amount };
+    this.tweens.add({ targets: [coin, label], y: '-=6', duration: 300, yoyo: true, repeat: -1 });
+    zone.on('pointerdown', () => {
+      if (this.state.over) return;
+      this.state.addKitty(amount);
+      sfx.play('coin');
+      this.floatText(x, y - 20, `+${money(amount)}`, '#ffd23f');
+      this.removeCoin(entry);
+    });
+    this.coins.push(entry);
+  }
+
+  removeCoin(entry) {
+    entry.coin.destroy();
+    entry.label.destroy();
+    entry.zone.destroy();
+    this.coins = this.coins.filter((c) => c !== entry);
+  }
+
+  updateCoins(dt) {
+    for (const c of [...this.coins]) {
+      c.life -= dt;
+      if (c.life < 0.8) c.coin.setAlpha(Math.floor(this.time.now / 100) % 2 ? 0.3 : 1);
+      if (c.life <= 0) {
+        this.state.stats.coinsMissed++;
+        this.removeCoin(c);
+      }
+    }
+    this.nextChipIn -= dt;
+    if (this.nextChipIn <= 0) {
+      this.spawnChipIn();
+      const k = CONFIG.kitty.chipIn;
+      const rampT = this.state.progress;
+      const mult = 1 + (k.intervalRampMult - 1) * rampT;
+      this.nextChipIn = Phaser.Math.FloatBetween(k.intervalMinSec, k.intervalMaxSec) * mult * this.state.mult('chipInInterval');
+    }
+  }
+
+  // ------------------------------------------------------------------ loop
+
+  update(time, delta) {
+    const s = this.state;
+    if (s.over) return;
+    const dt = Math.min(delta / 1000, 0.1);
+
+    for (const m of this.mates) m.update(dt);
+    this.updateCoins(dt);
+
+    // Group mood
+    const M = CONFIG.mood;
+    const k = s.difficulty * s.mult('moodDrain');
+    const neglected = this.mates.filter((m) => m.isNeglected).length;
+    const anyEmpty = this.mates.some((m) => m.atTable && m.isEmpty);
+    let dMood = -neglected * M.emptyDrainPerSec * k;
+    if (s.skint) dMood -= M.skintDrainPerSec * k;
+    if (!anyEmpty && !s.skint) dMood += M.allFullRegenPerSec;
+    s.changeMood(dMood * dt);
+
+    if (!this.lastOrdersShown && s.timeLeft <= CONFIG.round.lastOrdersWarnSec) {
+      this.lastOrdersShown = true;
+      sfx.play('bell');
+      this.showBanner(T.lastOrders, 2500);
+    }
+
+    const outcome = s.update(dt);
+    this.updateHud();
+    if (outcome) this.endRound(outcome);
+  }
+
+  showBanner(text, ms) {
+    this.banner.setText(text).setVisible(true).setScale(0.5);
+    this.tweens.add({ targets: this.banner, scale: 1, duration: 250, ease: 'Back.Out' });
+    this.time.delayedCall(ms, () => this.banner.setVisible(false));
+  }
+
+  // ------------------------------------------------------------------ end (placeholder; real end screen later)
+
+  endRound(outcome) {
+    for (const c of [...this.coins]) this.removeCoin(c);
+    for (const m of this.mates) m.clearBubble();
+    this.banner.setVisible(false);
+    sfx.play(outcome === 'closing' ? 'bell' : 'splash');
+
+    const { width, height } = this.scale;
+    this.add.rectangle(width / 2, height / 2, width, height, 0x000000, 0.92).setDepth(200).setInteractive();
+    const title = outcome === 'closing' ? T.closing : T.moodZero;
+    pixelText(this, width / 2, 140, title, 'medium', { color: C.signText }).setDepth(201);
+
+    const s = this.state;
+    const lines = this.mates.map((m) => {
+      const stats = m.getStats().map((st) => `${st.value} ${st.label.toLowerCase()}`).join(', ');
+      return `${m.name.toUpperCase()}: ${stats}`;
+    });
+    lines.push('', `Rounds: ${s.stats.roundsBought}`, `Kitty spent: ${money(s.stats.kittySpent)}`,
+      `Chip-ins missed: ${s.stats.coinsMissed}`, `Home at ${s.clockText}`);
+    const titles = this.mates.flatMap((m) => m.getTitles(m.getStats(), s)).sort((a, b) => (b.priority ?? 0) - (a.priority ?? 0));
+    if (titles.length) lines.push('', titles[0].title.toUpperCase());
+    pixelText(this, width / 2, 330, lines.join('\n'), 'small', { color: C.text, lineSpacing: 8 }).setDepth(201);
+
+    button(this, width / 2, height - 80, T.playAgain, () => {
+      sfx.play('tap');
+      this.scene.start('Title');
+    }, { w: 220, h: 72 }).setDepth(202);
+  }
+}

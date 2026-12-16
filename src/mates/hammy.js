@@ -83,6 +83,10 @@ export default class Hammy extends Mate {
     this.say(pick(this.cfg.text.backFromShop), 1.6);
   }
 
+  getCarry() {
+    return { ...super.getCarry(), cigs: this.cigs, shopRuns: this.shopRuns };
+  }
+
   getStats() {
     return [...super.getStats(), { key: 'fagRuns', label: this.cfg.text.statFags, value: this.shopRuns }];
   }

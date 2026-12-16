@@ -1,4 +1,5 @@
-// End of the night: headline outcome, banter title, per-mate stat cards, share + play again.
+// End of the crawl: "PUBS: x/12" headline, banter title, per-mate stat cards (whole-crawl totals:
+// counters carry from pub to pub), share + play again.
 // Generic over the mate registry: each mate's card shows whatever its getStats() returned.
 import Phaser from 'phaser';
 import { CONFIG } from '../config.js';
@@ -10,6 +11,7 @@ const C = D.colors;
 const T = CONFIG.text;
 
 export const money = (v) => `£${Number.isInteger(Math.round(v * 100) / 100) ? Math.round(v) : v.toFixed(2)}`;
+const fill = (str, o) => str.replace(/\{(\w+)\}/g, (_, k) => String(o[k] ?? ''));
 const hex = (n) => `#${n.toString(16).padStart(6, '0')}`;
 
 export default class EndScene extends Phaser.Scene {
@@ -23,17 +25,21 @@ export default class EndScene extends Phaser.Scene {
     const pad = 10;
     this.add.rectangle(width / 2, height / 2, width, height, 0x120a06);
 
-    // Headline
-    const head = d.outcome === 'closing' ? T.endClosing : T.endMood.replace('{time}', d.clockText);
-    pixelText(this, width / 2, 40, head, 'medium', {
-      color: d.outcome === 'closing' ? C.signText : '#ff7a6a', stroke: '#000', strokeThickness: 5,
+    // Headline: pubs done, then how it ended
+    const won = d.outcome === 'closing';
+    const total = d.pubCount ?? CONFIG.pubs.length;
+    pixelText(this, width / 2, 26, fill(T.endPubs, { n: d.pubsDone ?? 0, total }), 'large', {
+      color: won ? C.signText : '#ff7a6a', stroke: '#000', strokeThickness: 6,
     });
+    const sub = won ? fill(T.endClosing, { total }) : fill(T.endMood, { pub: d.pubNumber, time: d.clockText });
+    pixelText(this, width / 2, 50, sub, 'small', { color: C.text, lineSpacing: 4 }).setOrigin(0.5, 0);
     const result = CONFIG.results[d.resultId];
-    if (result) pixelText(this, width / 2, 78, T.endAfter.replace('{result}', result.name), 'small', { color: C.dim });
+    const subH = won ? 8 : 20;
+    if (result) pixelText(this, width / 2, 58 + subH + 6, T.endAfter.replace('{result}', result.name), 'small', { color: C.dim });
 
     // Banter title
     const [top, ...rest] = d.titles;
-    let y = 92;
+    let y = 82 + subH;
     const tTitle = pixelText(this, width / 2, 0, top.title.toUpperCase(), 'medium', {
       color: C.signText, wordWrap: { width: width - 40 },
     }).setOrigin(0.5, 0);
@@ -99,9 +105,10 @@ export default class EndScene extends Phaser.Scene {
 
   shareText() {
     const d = this.data_;
-    const head = d.outcome === 'closing' ? T.shareClosing : T.shareMood.replace('{time}', d.clockText);
+    const o = { n: d.pubsDone ?? 0, total: d.pubCount ?? CONFIG.pubs.length, pub: d.pubNumber, name: d.pubName };
+    const head = fill(d.outcome === 'closing' ? T.shareClosing : T.shareMood, o);
     const pints = d.mates.map((m) => `${m.name} ${m.stats.find((st) => st.key === 'pints')?.value ?? 0}`).join(', ');
-    return `${T.shareTitle.toUpperCase()}: ${head}\n${d.titles[0].title}\nPints: ${pints}\n` +
+    return `${T.shareTitle.toUpperCase()}. ${head}\n${d.titles[0].title}\nPints: ${pints}\n` +
       `${T.endKitty} ${money(d.stats.kittySpent)}`;
   }
 

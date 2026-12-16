@@ -112,23 +112,17 @@ export function spriteOrPlaceholder(scene, x, y, key, fallback) {
   return c;
 }
 
-// Default per-pub tints for the shared pub_background.png (index 0 = pub 1).
-// A pub object can override with its own `tint` (0xRRGGBB) in CONFIG.pubs.
-const PUB_TINTS = [
-  0xffffff, 0xffd8b0, 0xc8d8ff, 0xffc8c8, 0xd8ffd0, 0xf0d0ff,
-  0xffeaa0, 0xb8f0f0, 0xe0e0e0, 0xffb8e8, 0xd0c0a0, 0xffa890,
-];
 const FLAT_BG = 0x3a2416;
 
 /**
  * Full-screen background (origin top-left at 0,0, sized to the game canvas).
- * Tries, in order: pub.background key, pub_NN (from index), pub_background tinted per pub,
- * then a flat placeholder colour (also tinted per pub). Returns the GameObject; set depth yourself.
+ * Tries, in order: pub.background key, pub_NN (from index), the shared pub_background, then a
+ * flat placeholder colour. An optional pub.tint (0xRRGGBB) tints the shared art; none by default. Returns the GameObject; set depth yourself.
  *   pub: the CONFIG.pubs entry (may be undefined); index: 0-based pub number in the crawl.
  */
 export function pubBackground(scene, pub, index = 0) {
   const nn = `pub_${String(index + 1).padStart(2, '0')}`;
-  const tint = pub?.tint ?? PUB_TINTS[index % PUB_TINTS.length];
+  const tint = pub?.tint ?? 0xffffff;
   for (const k of [pub?.background, nn]) {
     if (hasSprite(scene, k)) return backgroundOrPlaceholder(scene, k);
   }

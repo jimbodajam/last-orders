@@ -1,5 +1,8 @@
 // Random events (CONFIG.events): Hibs fans walk in, jukebox banger, and the last orders bell.
 // Data-driven: an event can push a modifier for its duration, bump mood, and show a banner/ticker.
+// Pub rules tune it via modifiers: mult('eventGap') scales the gaps, mult('weight_<id>') the odds;
+// the bell rings only in a pub with the 'lastOrdersBell' flag. With nothing on, the ticker shows
+// the pub's rule.
 import Phaser from 'phaser';
 import { CONFIG } from './config.js';
 import { sfx } from './sfx.js';
@@ -11,12 +14,10 @@ export class EventDirector {
     this.scene = scene;
     this.state = scene.state;
     const E = CONFIG.events;
-    this.next = E.firstAfterSec;
+    this.next = E.firstAfterSec * this.state.mult('eventGap');
     this.active = null; // { def, left }
     this.lastOrders = false; // bell rung
     this.lastRoundBought = false;
-    const { clockStartMin, clockEndMin } = CONFIG.round;
-    this.lastOrdersAt = this.state.durationSec * (E.lastOrders.atClockMin - clockStartMin) / (clockEndMin - clockStartMin);
   }
 
   update(dt) {
@@ -32,18 +33,19 @@ export class EventDirector {
       this.next -= dt * s.difficulty;
       if (this.next <= 0) {
         this.start(this.pickEvent());
-        this.next = Phaser.Math.FloatBetween(E.gapMinSec, E.gapMaxSec);
+        this.next = Phaser.Math.FloatBetween(E.gapMinSec, E.gapMaxSec) * s.mult('eventGap');
       }
     }
 
-    if (!this.lastOrders && s.elapsed >= this.lastOrdersAt) this.ringBell();
+    if (!this.lastOrders && s.has('lastOrdersBell') && s.timeLeft <= E.lastOrders.secLeft) this.ringBell();
     this.updateTicker();
   }
 
   pickEvent() {
     const list = CONFIG.events.list;
-    let r = Math.random() * list.reduce((t, e) => t + (e.weight ?? 1), 0);
-    for (const e of list) if ((r -= e.weight ?? 1) <= 0) return e;
+    const w = (e) => (e.weight ?? 1) * this.state.mult(`weight_${e.id}`);
+    let r = Math.random() * list.reduce((t, e) => t + w(e), 0);
+    for (const e of list) if ((r -= w(e)) <= 0) return e;
     return list[list.length - 1];
   }
 
@@ -91,6 +93,6 @@ export class EventDirector {
       const d = this.active.def;
       return this.scene.setTicker(`${d.ticker} ${Math.ceil(this.active.left)}s`, d.tickerColor);
     }
-    this.scene.setTicker('');
+    this.scene.setTicker(this.scene.ruleTicker ?? '', CONFIG.display.colors.dim);
   }
 }

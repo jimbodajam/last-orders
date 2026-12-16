@@ -37,7 +37,8 @@ export const CONFIG = {
   // Top to bottom: top bar (kitty / pub name / clock), mood bar, bar + door strip, two rows of
   // tables, event-banner strip at the bottom. Change the strip by editing bar / door only.
   layout: {
-    topBar: { h: 34, color: 0x0f3d1f }, // kitty left, pub name (small) centre, clock right
+    // kitty left, pub name (small) between it and the clock (name.x centre, wraps at name.wrap), clock right
+    topBar: { h: 34, color: 0x0f3d1f, name: { x: 172, wrap: 128 } },
     moodBar: { y: 40, h: 14, pad: 6 }, // full width, just under the top bar
     // Bar and door stand on the floor: their bottom edge (y + h) is where the background's wall meets the floor.
     bar: { x: 0, y: 104, w: 84, h: 136, counterH: 76, highlight: { x: 2, y: 122, w: 80, h: 118 } }, // tap the bar = full round (shows "ROUND £x"); shelf of bottles above the counter; highlight = outline round the taps + counter
@@ -68,9 +69,32 @@ export const CONFIG = {
   },
 
   round: {
-    durationSec: 300, // ~5 real minutes per pub
+    durationSec: 60, // default real seconds per pub (a pub's own durationSec wins)
+    // The clock runs over the whole crawl: 5:00pm at the start of pub 1 to 1:00am at the end of
+    // the last pub (12 pubs -> 40 game-minutes each).
     clockStartMin: 17 * 60, // 5:00pm
     clockEndMin: 25 * 60, // 1:00am closing (minutes since midnight of day 1)
+  },
+
+  // The crawl: pubs in CONFIG.pubs order, a walk between each. Saved to localStorage after every pub.
+  crawl: {
+    storageKey: 'lastOrders.crawl',
+    freshAirMood: 8, // group mood top-up on the walk between pubs
+    walkSobers: 1.2, // pints knocked off everyone's sick risk on the walk
+    tallyMax: 4, // notable lines in the walk's "last pub" tally (e.g. "Nick: Washes +2")
+    tallySkip: ['pints', 'rescues', 'pubsThere'], // stat keys never listed as tally lines
+    walk: {
+      tapDelaySec: 0.8, // tap lock so a late tap from the pub doesn't skip the card
+      streetY: 318, // pavement line the mates walk on (code-drawn street)
+      mateScale: 0.5, // mate sprites on the street
+      speed: 26, // px per second, left to right, wrapping
+      gap: 72, // between walking mates
+      snow: 70, // falling flakes
+      sky: 0x0d1630,
+      ground: 0xdfe7f0,
+      buildings: [0x2a2438, 0x332a3f, 0x241f30],
+      window: 0xffd27f,
+    },
   },
 
   kitty: {
@@ -200,28 +224,30 @@ export const CONFIG = {
   // come more often late on. None start in the last quietEndSec (the last orders bell has that).
   events: {
     enabled: true,
-    firstAfterSec: 45, // gentle start
-    gapMinSec: 30,
-    gapMaxSec: 50,
-    quietEndSec: 25,
+    firstAfterSec: 12, // into each pub, x mult('eventGap')
+    gapMinSec: 24, // x mult('eventGap'), / difficulty
+    gapMaxSec: 40,
+    quietEndSec: 8,
+    // Pick weight = weight x mult('weight_<id>') (pub rules can make one more likely).
     list: [
       {
-        id: 'hibs_fans', weight: 1, durationSec: 20, sfx: 'creak',
+        id: 'hibs_fans', weight: 1, durationSec: 15, sfx: 'creak',
         modifier: { fightChance: 2 }, // Cameron's fight meter rises twice as fast
         banner: 'HIBS FANS\nWALK IN!', ticker: 'HIBS FANS IN', tickerColor: '#7fe04a',
         say: ['Oh here we go', 'Dinnae look at them', 'Sit DOWN'],
       },
       {
-        id: 'jukebox', weight: 1, durationSec: 10, sfx: 'coin',
+        id: 'jukebox', weight: 1, durationSec: 8, sfx: 'coin',
         moodBoost: 8, // instant
         moodPerSec: 1.2, // extra while it plays
         banner: 'JUKEBOX\nBANGER!', ticker: 'TUUUNE', tickerColor: '#ffd27f',
         say: ['TUUUNE!', 'Oh I love this one', 'TURN IT UP'],
       },
     ],
-    // Last orders bell: one final round from the bar for a big bonus.
+    // Last orders bell: one final round from the bar for a big bonus. Rings only in a pub whose
+    // rules set the 'lastOrdersBell' flag (The Nash), this many real seconds before it shuts.
     lastOrders: {
-      atClockMin: 24 * 60 + 40, // 12:40am (~12 real seconds before closing)
+      secLeft: 22,
       banner: 'LAST ORDERS!\nGET A ROUND IN',
       ticker: 'LAST ORDERS: TAP THE BAR',
       tickerColor: '#ffd27f',
@@ -277,6 +303,8 @@ export const CONFIG = {
         offToWash: ['Fine, FINE', 'Back in a sec', 'Wash? Me?'],
         back: ['Fresh as a daisy', 'Smell that', 'Clean as a whistle'],
         fresh: ["I'm fresh!", 'Lynx Africa, mate'],
+        // Toilets condemned (the Tynie): tapping him gets one of these instead of a wash.
+        noWash: ['Bogs are CONDEMNED', "I'm no going in THERE", 'Seen the Tynie bogs?', 'Worse than me in there'],
         statWashes: 'Washes',
         statMaxed: 'Stink-outs',
       },
@@ -288,8 +316,8 @@ export const CONFIG = {
     {
       id: 'cameron', name: 'Cameron', module: 'cameron', color: 0x3f7fd9, drinkSpeed: 0.7, sickProne: 1, // slow drinker
       wander: {
-        firstMinSec: 34, // first wander (pub 1 is gentle)
-        firstMaxSec: 42,
+        firstMinSec: 10, // first wander in each pub
+        firstMaxSec: 20,
         minSec: 16, // between wanders, / (difficulty x mult('wander'))
         maxSec: 28,
         walkSec: 1.2, // walk time each way
@@ -313,7 +341,7 @@ export const CONFIG = {
         bouncerWalkSec: 0.9,
         powEverySec: 0.45,
         bouncer: { w: 72, h: 96, color: 0x4a4a4a, standDx: 40 },
-        barredSec: 60,
+        barredSec: 25, // from this pub only: new pub, new bouncer
         colors: { yellow: '#ffe14a', orange: '#ff9a2e', red: '#ff3b2e' },
       },
       text: {
@@ -367,6 +395,9 @@ export const CONFIG = {
         peek: { w: 67, h: 115, dx: 0, tapW: 72, tapH: 115 }, // peek art includes its own door edge, so it fills the door
         catchMoodBonus: 15,
       },
+      // On the crawl, at each new pub: if he's with you he may have slipped off on the walk (likelier
+      // below highMood); if he isn't, he may text that he'll skip this one (no peeks this pub).
+      crawl: { highMood: 60, leaveChance: 0.1, leaveChanceLowMood: 0.35, skipPubChance: 0.25 },
       jacket: {
         minSec: 25, // between "I'm off" attempts once he's in, / difficulty
         maxSec: 40,
@@ -385,6 +416,9 @@ export const CONFIG = {
         statCaptured: 'Captured',
         statWalkouts: 'Walkouts',
         statAtClosing: 'At closing',
+        statPubs: 'Pubs with us',
+        slipped: ['Gone home. Night lads x', 'Slipped off. Early start', 'Got a taxi. Sorry lads'],
+        nextOne: "I'll meet you at the next one",
         yes: 'Yes',
         no: 'No',
       },
@@ -396,10 +430,70 @@ export const CONFIG = {
     },
   ],
 
-  // Pubs are level objects. MVP = a crawl of length 1.
+  // Pub rules, composable (a pub lists 0-2 rule ids). Each rule can have:
+  //   modifier: { <multKey>: x } pushed onto state.modifiers as `rule_<id>` (read via state.mult(key))
+  //   flags:    [...] read via state.has(flag), for things that aren't a multiplier:
+  //     noNames (name tags hidden), mirror (seats mirrored, bodies flipped), noWash (Nick can't
+  //     wash), roundsOnly (no single pints), noPhones (Rossi's texts hidden), lastOrdersBell
+  //   name (walk card + bottom ticker), card (walk card text), banner (flashed when the pub opens).
+  rules: {
+    jumpers: { name: 'CHRISTMAS JUMPERS', card: 'Jumpers on. No rule. Ease yourself in.', banner: 'CHRISTMAS\nJUMPERS ON!' },
+    no_names: {
+      name: 'NO FIRST NAMES', card: 'Name tags off. Know your mates by their faces.', banner: 'NO FIRST\nNAMES!',
+      flags: ['noNames'],
+    },
+    wrong_hand: {
+      name: 'WRONG HAND ONLY', card: 'Drink with your wrong hand. The whole table is back to front.', banner: 'WRONG HAND\nONLY!',
+      flags: ['mirror'],
+    },
+    toilets_condemned: {
+      name: 'TOILETS CONDEMNED', banner: 'THE TYNIE BOGS\nARE CONDEMNED!', flags: ['noWash'],
+      card: "You've seen the news. Nobody's going in the Tynie bogs. Nick can't wash. Breathe through your mouth.",
+    },
+    hibs_in: {
+      name: 'HIBS FANS IN', card: "Place is full of Hibs fans. Cameron's fuse is twice as short.", banner: 'HIBS FANS\nIN!',
+      modifier: { fightChance: 2 },
+    },
+    rounds_only: {
+      name: 'ROUNDS ONLY', card: 'No single pints. Rounds from the bar or nothing.', banner: 'ROUNDS\nONLY!',
+      flags: ['roundsOnly'],
+    },
+    shots: { name: 'SHOTS', card: 'A shot with every drink. Double bevvy. Watch for green faces.', banner: 'SHOTS!', modifier: { bevvy: 2 } },
+    no_phones: {
+      name: 'NO PHONES', card: 'Phones away. No texts from Rossi. Watch that door.', banner: 'NO\nPHONES!',
+      flags: ['noPhones'],
+    },
+    smoking_area: {
+      name: 'SMOKING AREA', card: "Out the back. Hammy's fags last, but it's Baltic: mood drains faster.", banner: 'SMOKING\nAREA!',
+      modifier: { cigBurn: 0, moodDrain: 1.5 },
+    },
+    karaoke: {
+      name: 'KARAOKE', card: 'Bangers all night. Cameron keeps wandering off to grab the mic.', banner: 'KARAOKE!',
+      modifier: { wander: 1.8, eventGap: 0.5, weight_jukebox: 4 },
+    },
+    fancy_round: { name: 'FANCY ROUND', card: 'Cocktails. Drinks cost double. Mind the kitty.', banner: 'FANCY\nROUND!', modifier: { drinkPrice: 2 } },
+    last_orders: {
+      name: 'LAST ORDERS', card: 'Everything maxed. When the bell goes, get the big round in.', banner: 'LAST PUB!\nEVERYTHING MAXED',
+      flags: ['lastOrdersBell'],
+      modifier: { drinkSpeed: 1.2, moodDrain: 1.2, stink: 1.3, fightChance: 1.4, wander: 1.3, cigBurn: 1.3, sickRisk: 1.2, eventGap: 0.7 },
+    },
+  },
+
+  // Pubs are level objects, played in this order (the real route). rules: ids from CONFIG.rules.
+  // Every pub uses the shared pub_background art, untinted (Rossi's door peek is cut from it).
   pubs: [
-    // background: own art key (falls back to pub_NN, then pub_background tinted by `tint`).
-    { id: 'grays_mill', name: 'The Grays Mill', background: 'pub_01', tint: 0xffffff, rules: [], durationSec: 300, tutorial: true },
+    { id: 'grays_mill', name: 'The Grays Mill', background: 'pub_background', rules: ['jumpers'], durationSec: 60, tutorial: true },
+    { id: 'brass_monkey', name: 'The Brass Monkey', background: 'pub_background', rules: ['no_names'], durationSec: 60 },
+    { id: 'statfords', name: 'Statfords Bar', background: 'pub_background', rules: ['wrong_hand'], durationSec: 60 },
+    { id: 'tynecastle_arms', name: 'The Tynecastle Arms', background: 'pub_background', rules: ['toilets_condemned'], durationSec: 60 },
+    { id: 'ardmillan', name: 'Ardmillan Hotel', background: 'pub_background', rules: ['hibs_in'], durationSec: 60 },
+    { id: 'caley_sample_rooms', name: 'The Caley Sample Rooms', background: 'pub_background', rules: ['rounds_only'], durationSec: 60 },
+    { id: 'athletic_arms', name: 'Athletic Arms', background: 'pub_background', rules: ['shots'], durationSec: 60 },
+    { id: 'golden_rule', name: 'The Golden Rule', background: 'pub_background', rules: ['no_phones'], durationSec: 60 },
+    { id: 'bensons', name: 'Bensons Bar', background: 'pub_background', rules: ['smoking_area'], durationSec: 60 },
+    { id: 'dickens', name: 'Dickens Lounge', background: 'pub_background', rules: ['karaoke'], durationSec: 60 },
+    { id: 'ventoux', name: 'The Ventoux', background: 'pub_background', rules: ['fancy_round'], durationSec: 60 },
+    { id: 'nash', name: 'The Nash', background: 'pub_background', rules: ['last_orders'], durationSec: 60 },
   ],
 
   // Shared text. Keep it short and punchy.
@@ -410,6 +504,17 @@ export const CONFIG = {
     muteOn: 'SOUND: OFF',
     muteOff: 'SOUND: ON',
     howToPlay: 'HOW TO PLAY',
+    continueCrawl: 'CONTINUE: PUB {n}',
+    roundsOnly: ['Rounds only, pal', 'Rules is rules. ROUND', 'Bar. Round. Now'],
+    ruleTicker: 'RULE: {rules}',
+    pubDone: 'DRINK UP!\nNEXT PUB',
+    walkDone: 'PUB {n} DONE',
+    walkPints: 'PINTS {pints}   SPENT {spent}',
+    walkFresh: 'FRESH AIR: MOOD +{n}',
+    walkNext: 'PUB {n} OF {total}   {time}',
+    walkNoRules: 'No rule. Enjoy it.',
+    walkKitty: 'KITTY {kitty}   MOOD {mood}',
+    tapToGo: 'TAP TO GO IN',
     barHint: 'ROUND',
     kitty: 'KITTY',
     mood: 'MOOD',
@@ -421,8 +526,9 @@ export const CONFIG = {
     lastOrders: 'LAST ORDERS!',
     closing: 'CLOSING TIME!',
     moodZero: "EVERYONE'S\nGONE HOME",
-    endClosing: 'MADE IT TO\nCLOSING TIME!',
-    endMood: 'EVERYONE WENT\nHOME AT {time}',
+    endPubs: 'PUBS: {n}/{total}',
+    endClosing: 'ALL {total} PUBS. LEGEND',
+    endMood: "Everyone's gone home\nafter Pub {pub} ({time})",
     endAfter: 'After a {result}',
     endKitty: 'Kitty spent',
     endRounds: 'Rounds',
@@ -433,8 +539,8 @@ export const CONFIG = {
     copied: 'Copied!',
     shareFail: "Couldn't share",
     shareTitle: 'Last Orders',
-    shareClosing: 'I got the lads to closing time!',
-    shareMood: 'Everyone went home at {time}.',
+    shareClosing: 'PUBS {n}/{total}. I got the lads round all {total} pubs!',
+    shareMood: "PUBS {n}/{total}. Everyone's gone home after Pub {pub} ({name}).",
     playAgain: 'AGAIN',
     dev: 'DEV',
     devLines: ['Nearly done, one more bug', 'Claude, fix the Rossi bug', "I'll be over in a minute",

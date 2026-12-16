@@ -1,7 +1,10 @@
-// One pub = one round, 5:00pm to closing. Generic over the mate registry: no per-mate code here.
+// One pub of the crawl (~60s). Generic over the mate registry and the pub rules: no per-mate or
+// per-pub code here. Gets the crawl object (src/crawl.js) and hands it on: to the Walk scene after
+// each pub (saved), or to the End scene after the last pub / when mood hits zero.
 import Phaser from 'phaser';
 import { CONFIG } from '../config.js';
 import { GameState } from '../state.js';
+import { newCrawl, saveCrawl, clearCrawl } from '../crawl.js';
 import { computeSeats } from '../seats.js';
 import { createMates } from '../mates/index.js';
 import { spriteOrPlaceholder, pubBackground, backgroundZoom } from '../sprites.js';
@@ -17,26 +20,32 @@ const C = D.colors;
 const L = CONFIG.layout;
 const T = CONFIG.text;
 
+const statMap = (stats) => Object.fromEntries(stats.map((st) => [st.key, st.value]));
 const money = (v) => `£${Number.isInteger(Math.round(v * 100) / 100) ? Math.round(v) : v.toFixed(2)}`;
 
 export default class PubScene extends Phaser.Scene {
   constructor() { super('Pub'); }
 
   init(data) {
-    this.pubIndex = data?.pubIndex ?? 0;
-    this.resultId = data?.resultId ?? CONFIG.results.default;
+    this.crawl = data?.crawl ?? newCrawl(data?.resultId);
+    this.pubIndex = this.crawl.pubIndex;
+    this.resultId = this.crawl.resultId;
   }
 
   create() {
     this.pub = CONFIG.pubs[this.pubIndex];
-    this.state = new GameState({ pub: this.pub, resultId: this.resultId });
+    const s = this.state = new GameState({ pub: this.pub, pubIndex: this.pubIndex, resultId: this.resultId, crawl: this.crawl });
     this.coins = [];
     this.nextChipIn = CONFIG.kitty.chipIn.firstDelaySec;
+    this.ruleTicker = s.rules.length ? T.ruleTicker.replace('{rules}', s.rules.map((r) => r.name).join(' + ')) : '';
 
-    const { seats, tables } = computeSeats(CONFIG.mates.length);
+    const { seats, tables } = computeSeats(CONFIG.mates.length, { mirror: s.has('mirror') });
     this.drawPub(tables);
     this.drawHud();
-    this.mates = createMates(this, this.state, seats);
+    this.mates = createMates(this, s, seats, this.pubIndex > 0 ? this.crawl.carry : null);
+    // Baselines for this pub's tally on the walk screen.
+    this.startStats = this.mates.map((m) => statMap(m.getStats()));
+    this.startGroup = { ...s.stats };
     this.events = new EventDirector(this);
     // Developer cameo: code and config kept, hidden until CONFIG.layout.dev.show (end of the bar).
     this.dev = L.dev.show ? new DevCameo(this) : null;
@@ -44,7 +53,12 @@ export default class PubScene extends Phaser.Scene {
     for (const m of this.mates) m.update(0);
     this.updateHud();
     // One-time intro on tutorial pubs: the round is paused until it's done.
-    this.intro = this.pub.tutorial && !introSeen() ? new Intro(this, () => { this.intro = null; }) : null;
+    // Pub 1 of a fresh crawl only.
+    const ruleBanner = () => { const b = s.rules.map((r) => r.banner).filter(Boolean)[0]; if (b) this.showBanner(b, 2400); };
+    this.intro = this.pub.tutorial && this.pubIndex === 0 && !introSeen()
+      ? new Intro(this, () => { this.intro = null; ruleBanner(); }) : null;
+    if (!this.intro) ruleBanner();
+    this.setTicker(this.ruleTicker, C.dim);
   }
 
   setTicker(text, color = C.text) {
@@ -132,7 +146,10 @@ export default class PubScene extends Phaser.Scene {
     this.add.rectangle(width / 2, y, width, tb.h, tb.color).setStrokeStyle(3, 0x000000).setDepth(149);
     pixelText(this, 8, 9, T.kitty, 'small', { color: C.dim }).setOrigin(0, 0.5).setDepth(150);
     this.kittyText = pixelText(this, 8, 24, '', 'medium', { color: C.text }).setOrigin(0, 0.5).setDepth(150);
-    pixelText(this, width / 2, y + 1, this.pub.name.toUpperCase(), 'small', { color: C.signText }).setDepth(150);
+    // Pub name between the kitty and the clock (long names wrap onto two lines).
+    const nb = tb.name;
+    pixelText(this, nb.x, y + 1, this.pub.name.toUpperCase(), 'small', { color: C.signText, wordWrap: { width: nb.wrap }, lineSpacing: 4 })
+      .setDepth(150);
     this.clockText = pixelText(this, width - 8, y + 1, '', 'medium', { color: C.signText }).setOrigin(1, 0.5).setDepth(150);
 
     // Mood bar: full width under the top bar, label on top of it
@@ -178,6 +195,13 @@ export default class PubScene extends Phaser.Scene {
   buyPint(mate) {
     const s = this.state;
     if (s.over || !mate.atTable) return false;
+    if (s.has('roundsOnly')) {
+      // "Rounds only" rule: point them at the bar.
+      sfx.play('tap');
+      mate.say(pick(T.roundsOnly), 1.4);
+      this.barHighlight.flash();
+      return false;
+    }
     if (!s.spend(s.pintPrice)) return this.skintFeedback(mate);
     s.stats.pintsBought++;
     mate.givePint(false);
@@ -318,19 +342,62 @@ export default class PubScene extends Phaser.Scene {
 
   // ------------------------------------------------------------------ end
 
+  /** This pub's summary for the walk screen: pints, spend, and the notable stat changes. */
+  makeTally() {
+    const K = CONFIG.crawl;
+    let pints = 0;
+    const lines = [];
+    this.mates.forEach((m, i) => {
+      const before = this.startStats[i];
+      for (const st of m.getStats()) {
+        const d = typeof st.value === 'number' ? st.value - (before[st.key] ?? 0) : 0;
+        if (st.key === 'pints') pints += d;
+        else if (d > 0 && !K.tallySkip.includes(st.key)) lines.push(`${m.name}: ${st.label} +${d}`);
+      }
+    });
+    return {
+      pubIndex: this.pubIndex,
+      pubName: this.pub.name,
+      pints,
+      spent: this.state.stats.kittySpent - (this.startGroup.kittySpent ?? 0),
+      lines: lines.slice(0, K.tallyMax),
+      freshAir: K.freshAirMood,
+    };
+  }
+
   endRound(outcome) {
+    const s = this.state;
+    const crawl = this.crawl;
+    const nextPub = outcome === 'closing' && !s.isLastPub;
     for (const c of [...this.coins]) this.removeCoin(c);
     for (const m of this.mates) m.clearBubble();
     this.setTicker('');
     sfx.play(outcome === 'closing' ? 'bell' : 'splash');
-    this.showBanner(outcome === 'closing' ? T.closing : T.moodZero, 2000);
+    this.showBanner(nextPub ? T.pubDone : outcome === 'closing' ? T.closing : T.moodZero, 2000);
     this.add.zone(0, 0, this.scale.width, this.scale.height).setOrigin(0).setInteractive().setDepth(300); // eat taps
 
-    const s = this.state;
+    if (nextPub) {
+      // On to the next pub: carry everything over and save, so the crawl survives a locked phone.
+      crawl.tally = this.makeTally();
+      crawl.pubIndex = this.pubIndex + 1;
+      crawl.kitty = s.kitty;
+      crawl.mood = Math.min(CONFIG.mood.max, s.mood + CONFIG.crawl.freshAirMood);
+      crawl.stats = { ...s.stats };
+      crawl.carry = Object.fromEntries(this.mates.map((m) => [m.id, m.getCarry()]));
+      saveCrawl(crawl);
+      this.time.delayedCall(1800, () => this.scene.start('Walk', { crawl }));
+      return;
+    }
+
+    clearCrawl();
     const data = {
       outcome,
       clockText: s.clockText,
       resultId: this.resultId,
+      pubsDone: this.pubIndex + (outcome === 'closing' ? 1 : 0),
+      pubCount: s.pubCount,
+      pubNumber: this.pubIndex + 1,
+      pubName: this.pub.name,
       mates: this.mates.map((m) => ({ id: m.id, name: m.name, color: m.cfg.color, stats: m.getStats(), present: m.present })),
       titles: collectTitles(this.mates, s),
       stats: { ...s.stats },

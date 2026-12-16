@@ -8,8 +8,10 @@ import { CONFIG } from './config.js';
  * seat.x/y = centre of the mate's spot on the table line (pint sits here, body above).
  * seat.spacing = horizontal room per seat (bubbles wrap to fit it).
  * seat.scale = body size factor (1 = full CONFIG.layout.mate box).
+ * seat.mirror = true when opts.mirror (the "wrong hand" rule): x flipped left to right, so each
+ *   row runs right to left (col still counts from the first seat, so neighbours() is unchanged).
  */
-export function computeSeats(n) {
+export function computeSeats(n, { mirror = false } = {}) {
   const { width } = CONFIG.display;
   const { rowY, maxPerRow, maxRows, edgePad, h: tableH, inset } = CONFIG.layout.tables;
   const M = CONFIG.layout.mate;
@@ -30,12 +32,13 @@ export function computeSeats(n) {
     const scale = Math.min(1, (spacing - M.gap) / M.w, (rowGap - tableH + 6) / M.h);
     const xs = [];
     for (let c = 0; c < k; c++) {
-      const x = Math.round(edgePad + spacing * (c + 0.5));
+      const x0 = Math.round(edgePad + spacing * (c + 0.5));
+      const x = mirror ? width - x0 : x0;
       xs.push(x);
-      seats.push({ index: index++, row: r, col: c, x, y, spacing, scale });
+      seats.push({ index: index++, row: r, col: c, x, y, spacing, scale, mirror });
     }
     const half = spacing / 2 - inset;
-    tables.push({ row: r, y, x0: xs[0] - half, x1: xs[xs.length - 1] + half });
+    tables.push({ row: r, y, x0: Math.min(...xs) - half, x1: Math.max(...xs) + half });
   }
   return { seats, tables };
 }

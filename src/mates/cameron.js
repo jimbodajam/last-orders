@@ -217,6 +217,11 @@ export default class Cameron extends Mate {
     this.say(pick(this.cfg.text.sheepish), 2.5);
   }
 
+  /** Fights and rescues carry; a barring is for that pub only (new pub, new bouncer). */
+  getCarry() {
+    return { ...super.getCarry(), fights: this.fights, rescues: this.rescues };
+  }
+
   getStats() {
     const t = this.cfg.text;
     return [

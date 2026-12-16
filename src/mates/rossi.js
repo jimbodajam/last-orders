@@ -2,6 +2,8 @@
 // for a moment now and then (rarer and shorter through the night): tap him to drag him in, miss and
 // you get another fake text. Once in, he sometimes stands and puts his jacket on: tap him within a
 // short window to sit him down, or he leaves and you're back to door-catching.
+// On a crawl (applyCarry): he may slip off on the walk (likelier when mood is low), or text that
+// he'll meet you at the next one (no peeks that pub). "No phones" rule: his texts don't show.
 import Mate from './Mate.js';
 import { CONFIG } from '../config.js';
 import { pick, tapHighlight } from '../ui.js';
@@ -19,6 +21,9 @@ export default class Rossi extends Mate {
     this.captured = 0;
     this.walkouts = 0;
     this.peeksMissed = 0;
+    this.pubsThere = 0; // earlier pubs on the crawl he was with you for (at some point)
+    this.hereThisPub = false;
+    this.skipPub = false; // texted "meet you at the next one": no peeks this pub
     this.peekTimer = rand(d.firstMinSec, d.firstMaxSec);
     this.peeking = 0;
     this.jacketTimer = this.nextJacket();
@@ -36,7 +41,32 @@ export default class Rossi extends Mate {
     this.doorHighlight = tapHighlight(scene, door, 91).hoverWith(this.peekZone).setOn(false);
     this.peekZone.on('pointerdown', () => { if (!this.state.over && this.peeking > 0) this.grab(); });
 
-    if (!this.present) this.setPresent(false, cfg.text.absent);
+    if (!this.present) this.setPresent(false, this.text(cfg.text.absent));
+  }
+
+  /** A phone text: hidden under the "no phones" rule (null = empty seat, no bubble). */
+  text(str) { return this.state.has('noPhones') ? null : str; }
+
+  getCarry() {
+    const c = super.getCarry();
+    return {
+      ...c, withUs: this.present, captured: this.captured, walkouts: this.walkouts,
+      peeksMissed: this.peeksMissed, pubsThere: this.pubsThere + (this.hereThisPub ? 1 : 0),
+    };
+  }
+
+  applyCarry(carry) {
+    super.applyCarry(carry);
+    const k = this.cfg.crawl;
+    const t = this.cfg.text;
+    if (carry.withUs) {
+      const chance = this.state.mood >= k.highMood ? k.leaveChance : k.leaveChanceLowMood;
+      if (Math.random() < chance) this.setPresent(false, this.text(pick(t.slipped))); // slipped off on the walk
+      else this.setPresent(true);
+    } else {
+      this.skipPub = Math.random() < k.skipPubChance;
+      this.setPresent(false, this.text(this.skipPub ? t.nextOne : t.absent));
+    }
   }
 
   nextJacket() {
@@ -46,8 +76,11 @@ export default class Rossi extends Mate {
 
   update(dt) {
     super.update(dt);
+    if (this.present) this.hereThisPub = true;
     if (!this.present) {
-      if (this.peeking > 0) {
+      if (this.skipPub) {
+        // not coming to this one
+      } else if (this.peeking > 0) {
         this.peeking -= dt;
         // tiny bob so he reads as a head poking in
         this.peek.y = L.door.y + L.door.h / 2 + Math.sin(this.scene.time.now / 90) * 2;
@@ -93,7 +126,9 @@ export default class Rossi extends Mate {
   missPeek() {
     this.endPeek();
     this.peeksMissed++;
-    this.say(pick(this.cfg.text.fake), null);
+    const fake = this.text(pick(this.cfg.text.fake));
+    if (fake) this.say(fake, null);
+    else this.clearBubble();
   }
 
   grab() {
@@ -154,6 +189,7 @@ export default class Rossi extends Mate {
       { key: 'captured', label: t.statCaptured, value: this.captured },
       { key: 'walkouts', label: t.statWalkouts, value: this.walkouts },
       { key: 'atClosing', label: t.statAtClosing, value: this.present ? t.yes : t.no, present: this.present },
+      { key: 'pubsThere', label: t.statPubs, value: this.pubsThere + (this.hereThisPub ? 1 : 0) },
     ];
   }
 

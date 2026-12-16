@@ -75,6 +75,8 @@ export default class Mate {
       label: '',
       scale: L.mate.spriteScale * this.size,
     }).setDepth(this.depth);
+    // "Wrong hand" rule: mirrored seats, so the art is flipped too.
+    if (this.seat.mirror) for (const o of this.body.list || []) if (o.type === 'Image') o.setFlipX(true);
     this.nameTag = pixelText(s, this.homeX, this.homeY - this.bodyH / 2 + 8, this.name.toUpperCase(), 'small', {
       color: '#ffffff',
       backgroundColor: '#000000aa',
@@ -380,7 +382,7 @@ export default class Mate {
     const here = this.present;
     const dim = this.away ? this.awayAlpha : 1;
     this.body.setVisible(here).setAlpha(dim);
-    this.nameTag.setVisible(here).setAlpha(dim);
+    this.nameTag.setVisible(here && !this.state.has('noNames')).setAlpha(dim);
     this.seatMarker.setVisible(!here);
     for (const o of [this.glass, this.beer, this.foam, this.happyBg, this.happyFill]) o.setVisible(here);
 
@@ -425,6 +427,37 @@ export default class Mate {
 
   /** HOOK: called after he gets a fresh pint (single or round). */
   onPintBought(fromRound) {}
+
+  // ---------------------------------------------------------------- crawl carry-over
+
+  /**
+   * HOOK: what this mate takes to the next pub (plain, JSON-safe: it's saved to localStorage).
+   * Counters carry too, so getStats() at the end of the crawl is the whole night's total.
+   * Subclasses return { ...super.getCarry(), <own fields> }. `withUs: false` = not walking with
+   * the group (the walk screen leaves him out).
+   */
+  getCarry() {
+    return {
+      withUs: true,
+      happiness: this.happiness,
+      bevvy: this.bevvy,
+      drunk: this.drunk,
+      pintsDrunk: this.pintsDrunk,
+      pintsBought: this.pintsBought,
+      sickCount: this.sickCount,
+    };
+  }
+
+  /**
+   * HOOK: start of a new pub (not pub 1), right after construction, with the object getCarry()
+   * returned at the end of the last one. Default: copies back every key that is a field on this
+   * mate, then the walk sobers him up a bit. Override (call super) to react, e.g. Rossi going home.
+   */
+  applyCarry(carry) {
+    for (const [k, v] of Object.entries(carry || {})) if (k in this && typeof v !== 'object') this[k] = v;
+    this.drunk = Math.max(0, this.drunk - CONFIG.crawl.walkSobers);
+    this.refresh();
+  }
 
   /** Mates in the same row directly left/right (for e.g. Nick's stink hitting his neighbours). */
   neighbours() {

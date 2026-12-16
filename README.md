@@ -100,6 +100,8 @@ For code: draw things with `spriteOrPlaceholder()` and backgrounds with `pubBack
 
 ### Nano Banana prompt
 
+**Ready-to-paste full prompts for every file are in [SPRITE_PROMPTS.md](SPRITE_PROMPTS.md).**
+
 Generate all the characters in **one session** so the style matches. Attach the mate's photo
 (reference photos live in `public/images/`, which is never committed) and fill in `[DESCRIPTION]`.
 

@@ -212,13 +212,14 @@ export default class Cameron extends Mate {
     ];
   }
 
-  getTitles(stats) {
+  getTitles(stats, state) {
     const v = Object.fromEntries(stats.map((s) => [s.key, s.value]));
     const T = this.cfg.titles;
     const out = [];
+    const shared = super.getTitles(stats, state);
     if (v.fights >= T.fightClub.minFights) out.push(T.fightClub);
     if (v.fights <= T.peacekeeper.maxFights && v.rescues >= T.peacekeeper.minRescues) out.push(T.peacekeeper);
-    return out.map(({ title, line, priority }) => ({ title, line, priority }));
+    return [...shared, ...out.map(({ title, line, priority }) => ({ title, line, priority }))];
   }
 
   destroy() {

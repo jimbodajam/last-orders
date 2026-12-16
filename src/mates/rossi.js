@@ -146,14 +146,15 @@ export default class Rossi extends Mate {
     ];
   }
 
-  getTitles(stats) {
+  getTitles(stats, state) {
     const v = Object.fromEntries(stats.map((s) => [s.key, s]));
     const T = this.cfg.titles;
     const out = [];
+    const shared = super.getTitles(stats, state);
     if (v.captured.value === 0) out.push(T.noShow);
     else if (v.atClosing.present) out.push(T.whisperer);
     if (v.walkouts.value >= T.revolvingDoor.minWalkouts) out.push(T.revolvingDoor);
-    return out.map(({ title, line, priority }) => ({ title, line, priority }));
+    return [...shared, ...out.map(({ title, line, priority }) => ({ title, line, priority }))];
   }
 
   destroy() {

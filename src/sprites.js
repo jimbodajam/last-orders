@@ -41,7 +41,7 @@ const stateOf = (key) => {
  * Supports setPosition / setVisible / setAlpha / setDepth / destroy, plus:
  *   setSpriteKey(key)  swap state art (e.g. 'nick_idle' -> 'nick_stinky'); a missing
  *                      file keeps the placeholder, its label showing the state.
- *   setLabel(text), setPlaceholderColor(0xRRGGBB)
+ *   setLabel(text), setPlaceholderColor(0xRRGGBB), setSpriteTint(0xRRGGBB | null)
  *   isPlaceholder()    true when no real sprite is showing
  */
 export function spriteOrPlaceholder(scene, x, y, key, fallback) {
@@ -84,6 +84,7 @@ export function spriteOrPlaceholder(scene, x, y, key, fallback) {
   };
   c.setLabel = (t) => { baseLabel = t; refreshLabel(); return c; };
   c.setPlaceholderColor = (col) => { rect.setFillStyle(col); return c; };
+  c.setSpriteTint = (t) => { if (t == null) img.clearTint(); else img.setTint(t); return c; };
   c.isPlaceholder = () => !img.visible;
 
   c.setSpriteKey(key);

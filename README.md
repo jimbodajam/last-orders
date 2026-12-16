@@ -107,7 +107,7 @@ Generate all the characters in **one session** so the style matches. Attach the 
 
 Template:
 
-> 16-bit pixel art sprite, 64x64, single character, front-facing, seated at a pub table, Scottish
+> 16-bit pixel art sprite, 64x64, single character, front-facing, upper body from the chest up, seated, arms resting low, Scottish
 > man in his 30s wearing a maroon football scarf, [DESCRIPTION], [STATE], chunky outlines, limited
 > palette, flat solid magenta #FF00FF background, no text, consistent style with previous sprites
 
@@ -123,15 +123,15 @@ State line per file (replaces `[STATE]`):
 
 | File | State line |
 |------|-----------|
-| `nick_idle.png` | relaxed, holding a pint, smiling |
+| `nick_idle.png` | relaxed, smiling |
 | `nick_stinky.png` | with big green wavy stink lines coming off him and a couple of flies buzzing round |
 | `nick_clean.png` | freshly washed, damp hair, sparkles and a little shine around him, looking pleased |
-| `cameron_idle.png` | relaxed, holding a pint, chatty grin |
+| `cameron_idle.png` | relaxed, chatty grin |
 | `cameron_angry.png` | standing up, red-faced, fists raised, shouting, ready for a scrap |
-| `hammy_idle.png` | relaxed, holding a pint, cigarette tucked behind his ear |
+| `hammy_idle.png` | relaxed, cigarette tucked behind his ear |
 | `hammy_green.png` | face turned green, sweating, swaying, hand over his mouth |
 | `hammy_sick.png` | slumped, sick splattered down his front, looking sorry for himself |
-| `rossi_idle.png` | sitting down, holding a pint, looking at his phone |
+| `rossi_idle.png` | sitting down, looking at his phone |
 | `rossi_jacket.png` | standing up, halfway into a long dark overcoat over his tweed blazer, phone in hand, sheepish look |
 | `rossi_door_peek.png` | only his head and one hand poking round the edge of a wooden pub door, cheeky grin |
 

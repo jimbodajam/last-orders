@@ -105,6 +105,12 @@ export default class Nick extends Mate {
 
   onTap() {
     if (!this.atTable) return;
+    if (this.stink >= this.cfg.stink.washMin && this.state.has('noWash')) {
+      // Toilets condemned (the Tynie): no wash for him. Still buys a pint if he's dry.
+      if (this.isEmpty) return super.onTap();
+      sfx.play('tap');
+      return this.say(pick(this.cfg.text.noWash), 1.6);
+    }
     if (this.stink >= this.cfg.stink.washMin) return this.sendToWash();
     if (this.isEmpty) return super.onTap();
     this.say(pick(this.cfg.text.fresh), 1.2);
@@ -127,6 +133,15 @@ export default class Nick extends Mate {
     sparkle(this.scene, this.bodyX, this.bodyY);
     sfx.play('coin');
     this.say(pick(this.cfg.text.back), 1.6);
+  }
+
+  getCarry() {
+    return { ...super.getCarry(), stink: this.stink, washes: this.washes, maxedCount: this.maxedCount };
+  }
+
+  applyCarry(carry) {
+    super.applyCarry(carry);
+    this.maxed = this.stink >= this.cfg.stink.max; // still humming from the last pub: no second penalty
   }
 
   getStats() {

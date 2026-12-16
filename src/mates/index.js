@@ -9,7 +9,14 @@ export function mateClass(moduleName) {
   return modules[`./${moduleName}.js`]?.default ?? Mate;
 }
 
-/** @returns {Mate[]} in registry order, one per seat. */
-export function createMates(scene, state, seats) {
-  return CONFIG.mates.map((cfg, i) => new (mateClass(cfg.module))(scene, cfg, seats[i], state));
+/**
+ * @param {object} [carry]  crawl carry-over { <mateId>: getCarry() object } from the last pub
+ * @returns {Mate[]} in registry order, one per seat.
+ */
+export function createMates(scene, state, seats, carry = null) {
+  return CONFIG.mates.map((cfg, i) => {
+    const m = new (mateClass(cfg.module))(scene, cfg, seats[i], state);
+    if (carry?.[cfg.id]) m.applyCarry(carry[cfg.id]);
+    return m;
+  });
 }

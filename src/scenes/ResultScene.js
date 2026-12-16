@@ -3,6 +3,7 @@ import Phaser from 'phaser';
 import { CONFIG } from '../config.js';
 import { sfx } from '../sfx.js';
 import { pixelText, button } from '../ui.js';
+import { newCrawl, clearCrawl } from '../crawl.js';
 
 export default class ResultScene extends Phaser.Scene {
   constructor() { super('Result'); }
@@ -24,7 +25,8 @@ export default class ResultScene extends Phaser.Scene {
       button(this, width / 2, y, r.label, () => {
         sfx.unlock();
         sfx.play(id === 'hibs' ? 'splash' : 'till');
-        this.scene.start('Pub', { pubIndex: 0, resultId: id });
+        clearCrawl(); // a fresh crawl (saved after pub 1)
+        this.scene.start('Pub', { crawl: newCrawl(id) });
       }, { w: 300, h: 84, color: r.color ?? C.button, size: 'large' });
       if (r.blurb) pixelText(this, width / 2, y + 56, r.blurb, 'small', { color: C.text, wordWrap: { width: 320 } });
     });

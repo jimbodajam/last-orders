@@ -121,7 +121,8 @@ export const CONFIG = {
 
   // Pubs are level objects. MVP = a crawl of length 1.
   pubs: [
-    { id: 'grays_mill', name: 'The Grays Mill', background: 'pub_background', rules: [], durationSec: 300 },
+    // background: own art key (falls back to pub_NN, then pub_background tinted by `tint`).
+    { id: 'grays_mill', name: 'The Grays Mill', background: 'pub_01', tint: 0xffffff, rules: [], durationSec: 300 },
   ],
 
   // Shared text. Keep it short and punchy.

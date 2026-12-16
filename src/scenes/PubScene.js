@@ -4,7 +4,7 @@ import { CONFIG } from '../config.js';
 import { GameState } from '../state.js';
 import { computeSeats } from '../seats.js';
 import { createMates } from '../mates/index.js';
-import { spriteOrPlaceholder, hasSprite } from '../sprites.js';
+import { spriteOrPlaceholder, pubBackground } from '../sprites.js';
 import { sfx } from '../sfx.js';
 import { pixelText, button, pick } from '../ui.js';
 
@@ -40,11 +40,11 @@ export default class PubScene extends Phaser.Scene {
 
   drawPub(tables) {
     const { width, height } = this.scale;
-    if (hasSprite(this, this.pub.background)) {
-      spriteOrPlaceholder(this, width / 2, height / 2, this.pub.background, { w: width, h: height, color: C.wall });
-    } else {
-      this.add.rectangle(width / 2, height / 2, width, height, C.wall);
-      this.add.rectangle(width / 2, (L.bar.y + L.bar.h + height) / 2, width, height - L.bar.y - L.bar.h, C.floor);
+    // pub_NN art, else tinted pub_background, else a flat tinted colour (sprites.js decides).
+    const bg = pubBackground(this, this.pub, this.pubIndex);
+    if (bg.type === 'Rectangle') {
+      // No art: add a darker floor and tinsel over the flat colour.
+      this.add.rectangle(width / 2, (L.bar.y + L.bar.h + height) / 2, width, height - L.bar.y - L.bar.h, C.floor, 0.7);
       // tinsel
       for (let x = 0; x < width; x += 24) {
         this.add.circle(x + 12, L.bar.y - 4 + (x % 48 ? 4 : 0), 4, x % 48 ? 0xd94040 : 0x40b040);

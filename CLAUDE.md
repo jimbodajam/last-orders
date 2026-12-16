@@ -32,3 +32,10 @@ Work on your own branch; commit with clear messages; open a PR to `main` when do
 
 ## Mate looks (for sprites / placeholder hints)
 Reference photos are in `public/images/` (gitignored, never commit or deploy them). Nick: ginger. Cameron: short. Hammy: bigger build, shaved head. Rossi: tall, a banker, dresses eccentrically (e.g. tweed blazer).
+
+## Flow, events, end screen (MVP steps 4–8)
+- Scenes: Boot → Title → Result (football result; `CONFIG.results.order`) → Pub → End (data snapshot passed from `PubScene.endRound`) → AGAIN goes back to Result.
+- `src/events.js` `EventDirector`: random events from `CONFIG.events.list` (optional `modifier` pushed as `event_<id>` for `durationSec`, `moodBoost`, `moodPerSec`, banner/ticker/say), plus the last orders bell (`CONFIG.events.lastOrders`); `buyRound()` asks it for the last-round bonus.
+- `src/titles.js` `collectTitles(mates, state)`: every mate's `getTitles()` + general titles in `CONFIG.titles` (Babysitter uses `badKeys` summed over all mates' stats; no per-mate code).
+- End screen shows one card per mate from `getStats()`, 2 columns; keep stat labels ≤ ~14 chars.
+- `src/dev.js` developer cameo; tutorial hints come from `CONFIG.tutorial` on pubs with `tutorial: true`.

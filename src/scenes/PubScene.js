@@ -7,6 +7,9 @@ import { createMates } from '../mates/index.js';
 import { spriteOrPlaceholder, pubBackground } from '../sprites.js';
 import { sfx } from '../sfx.js';
 import { pixelText, button, pick } from '../ui.js';
+import { EventDirector } from '../events.js';
+import { DevCameo } from '../dev.js';
+import { collectTitles } from '../titles.js';
 
 const D = CONFIG.display;
 const C = D.colors;
@@ -28,12 +31,49 @@ export default class PubScene extends Phaser.Scene {
     this.state = new GameState({ pub: this.pub, resultId: this.resultId });
     this.coins = [];
     this.nextChipIn = CONFIG.kitty.chipIn.firstDelaySec;
-    this.lastOrdersShown = false;
 
     const { seats, tables } = computeSeats(CONFIG.mates.length);
     this.drawPub(tables);
     this.drawHud();
     this.mates = createMates(this, this.state, seats);
+    this.events = new EventDirector(this);
+    this.dev = new DevCameo(this);
+    this.drawMute();
+    this.hintIdx = this.pub.tutorial ? 0 : Infinity;
+    this.hintT = 0;
+  }
+
+  drawMute() {
+    const m = L.mute;
+    const label = () => (sfx.isMuted() ? T.soundOff : T.soundOn);
+    const b = button(this, m.x, m.y, label(), () => {
+      sfx.setMuted(!sfx.isMuted());
+      sfx.unlock();
+      sfx.play('tap');
+      b.label.setText(label());
+    }, { w: m.w, h: m.h, color: 0x333333, size: 'small' }).setDepth(150);
+  }
+
+  /** Tutorial tap hints (pub.tutorial): CONFIG.tutorial.hints in order, hintSec each. */
+  updateHints(dt) {
+    const H = CONFIG.tutorial;
+    if (this.hintIdx >= H.hints.length) {
+      this.hint.setVisible(false);
+      return;
+    }
+    this.hintT += dt;
+    if (this.hintT >= H.hintSec) {
+      this.hintT = 0;
+      this.hintIdx++;
+      if (this.hintIdx >= H.hints.length) return this.hint.setVisible(false);
+    }
+    this.hint.setText(H.hints[this.hintIdx]).setVisible(!this.banner.visible);
+    this.hint.setAlpha(0.75 + 0.25 * Math.sin(this.time.now / 160));
+  }
+
+  setTicker(text, color = C.text) {
+    if (this.ticker.text !== text) this.ticker.setText(text);
+    this.ticker.setColor(color).setVisible(!!text);
   }
 
   // ------------------------------------------------------------------ scenery
@@ -91,8 +131,13 @@ export default class PubScene extends Phaser.Scene {
     const y2 = L.hudTop + 46;
     this.kittyText = pixelText(this, 8, y2, '', 'medium', { color: C.text }).setOrigin(0, 0.5).setDepth(150);
     this.clockText = pixelText(this, width - 8, y2, '', 'medium', { color: C.signText }).setOrigin(1, 0.5).setDepth(150);
-    this.banner = pixelText(this, width / 2, 270, '', 'large', { color: C.signText, stroke: '#000', strokeThickness: 6 })
+    this.banner = pixelText(this, L.banner.x, L.banner.y, '', 'large', { color: C.signText, stroke: '#000', strokeThickness: 6 })
       .setDepth(160).setVisible(false);
+    this.ticker = pixelText(this, L.eventTicker.x, L.eventTicker.y, '', 'small', { stroke: '#000', strokeThickness: 4 })
+      .setDepth(150).setVisible(false);
+    this.hint = pixelText(this, L.hint.x, L.hint.y, '', 'medium', {
+      color: C.signText, backgroundColor: '#000000aa', padding: { x: 8, y: 8 },
+    }).setDepth(155).setVisible(false);
   }
 
   updateHud() {
@@ -145,7 +190,9 @@ export default class PubScene extends Phaser.Scene {
     s.changeMood(CONFIG.mood.roundBonus);
     sfx.play('till');
     sfx.play('pour');
-    this.floatText(L.bar.x + L.bar.w + 60, L.bar.y + 60, pick(T.roundCheer), C.signText);
+    const bonus = this.events.onRound();
+    this.floatText(L.bar.x + L.bar.w + 60, L.bar.y + 60, bonus ?? pick(T.roundCheer), C.signText);
+    if (bonus) this.cameras.main.flash(200, 255, 210, 127);
     this.floatText(this.kittyText.x + 200, this.kittyText.y, `-${money(cost)}`, '#e0453a');
     return true;
   }
@@ -230,11 +277,9 @@ export default class PubScene extends Phaser.Scene {
     if (!anyEmpty && !s.skint) dMood += M.allFullRegenPerSec;
     s.changeMood(dMood * dt);
 
-    if (!this.lastOrdersShown && s.timeLeft <= CONFIG.round.lastOrdersWarnSec) {
-      this.lastOrdersShown = true;
-      sfx.play('bell');
-      this.showBanner(T.lastOrders, 2500);
-    }
+    this.events.update(dt);
+    this.dev.update(dt);
+    this.updateHints(dt);
 
     const outcome = s.update(dt);
     this.updateHud();
@@ -244,36 +289,30 @@ export default class PubScene extends Phaser.Scene {
   showBanner(text, ms) {
     this.banner.setText(text).setVisible(true).setScale(0.5);
     this.tweens.add({ targets: this.banner, scale: 1, duration: 250, ease: 'Back.Out' });
-    this.time.delayedCall(ms, () => this.banner.setVisible(false));
+    this.bannerTimer?.remove();
+    this.bannerTimer = this.time.delayedCall(ms, () => this.banner.setVisible(false));
   }
 
-  // ------------------------------------------------------------------ end (placeholder; real end screen later)
+  // ------------------------------------------------------------------ end
 
   endRound(outcome) {
     for (const c of [...this.coins]) this.removeCoin(c);
     for (const m of this.mates) m.clearBubble();
-    this.banner.setVisible(false);
+    this.hint.setVisible(false);
+    this.setTicker('');
     sfx.play(outcome === 'closing' ? 'bell' : 'splash');
-
-    const { width, height } = this.scale;
-    this.add.rectangle(width / 2, height / 2, width, height, 0x000000, 0.92).setDepth(200).setInteractive();
-    const title = outcome === 'closing' ? T.closing : T.moodZero;
-    pixelText(this, width / 2, 140, title, 'medium', { color: C.signText }).setDepth(201);
+    this.showBanner(outcome === 'closing' ? T.closing : T.moodZero, 2000);
+    this.add.zone(0, 0, this.scale.width, this.scale.height).setOrigin(0).setInteractive().setDepth(300); // eat taps
 
     const s = this.state;
-    const lines = this.mates.map((m) => {
-      const stats = m.getStats().map((st) => `${st.value} ${st.label.toLowerCase()}`).join(', ');
-      return `${m.name.toUpperCase()}: ${stats}`;
-    });
-    lines.push('', `Rounds: ${s.stats.roundsBought}`, `Kitty spent: ${money(s.stats.kittySpent)}`,
-      `Chip-ins missed: ${s.stats.coinsMissed}`, `Home at ${s.clockText}`);
-    const titles = this.mates.flatMap((m) => m.getTitles(m.getStats(), s)).sort((a, b) => (b.priority ?? 0) - (a.priority ?? 0));
-    if (titles.length) lines.push('', titles[0].title.toUpperCase());
-    pixelText(this, width / 2, 330, lines.join('\n'), 'small', { color: C.text, lineSpacing: 8 }).setDepth(201);
-
-    button(this, width / 2, height - 80, T.playAgain, () => {
-      sfx.play('tap');
-      this.scene.start('Title');
-    }, { w: 220, h: 72 }).setDepth(202);
+    const data = {
+      outcome,
+      clockText: s.clockText,
+      resultId: this.resultId,
+      mates: this.mates.map((m) => ({ id: m.id, name: m.name, color: m.cfg.color, stats: m.getStats(), present: m.present })),
+      titles: collectTitles(this.mates, s),
+      stats: { ...s.stats },
+    };
+    this.time.delayedCall(1800, () => this.scene.start('End', data));
   }
 }

@@ -109,12 +109,13 @@ Template:
 > man in his 30s wearing a maroon football scarf, [DESCRIPTION], [STATE], chunky outlines, limited
 > palette, flat solid magenta #FF00FF background, no text, consistent style with previous sprites
 
-Descriptions (fill in from the photos):
+Descriptions (from the reference photos; paste one in place of `[DESCRIPTION]`):
 
-- **Nick:** ginger, [DESCRIPTION]
-- **Cameron:** short, [DESCRIPTION]
-- **Hammy:** bigger build, shaved head, [DESCRIPTION]
-- **Rossi:** [DESCRIPTION]
+- **Nick:** short ginger hair swept up into a little quiff with short sides, freckles, clean-shaven, big friendly smile, tan button-up overshirt over a white T-shirt, smartwatch
+- **Cameron:** short and stocky, short dark brown hair, brown moustache and chin stubble, cheeky open-mouthed grin, navy and mustard-yellow horizontal striped top
+- **Hammy:** big broad build, shaved bald head, short ginger-brown beard, round cheerful face, navy polo shirt with a small white dot pattern and gold-tipped collar
+- **Rossi:** tall and lanky, thick dark brown hair swept over to one side, clean-shaven, smug half-smile, light blue pinstripe banker's shirt with a dark tie under an eccentric brown tweed blazer
+- **Developer (you):** add your own, e.g. hair, facial hair, what you usually wear
 
 State line per file (replaces `[STATE]`):
 
@@ -129,8 +130,12 @@ State line per file (replaces `[STATE]`):
 | `hammy_green.png` | face turned green, sweating, swaying, hand over his mouth |
 | `hammy_sick.png` | slumped, sick splattered down his front, looking sorry for himself |
 | `rossi_idle.png` | sitting down, holding a pint, looking at his phone |
-| `rossi_jacket.png` | standing up, halfway into his jacket, car keys in hand, sheepish look |
+| `rossi_jacket.png` | standing up, halfway into a long dark overcoat over his tweed blazer, phone in hand, sheepish look |
 | `rossi_door_peek.png` | only his head and one hand poking round the edge of a wooden pub door, cheeky grin |
+
+Any mate can be sick now. Hammy's green and sick art is used if it exists. For the others you can
+optionally add `<name>_green.png` and `<name>_sick.png` with the same state lines as Hammy's;
+without them the game just tints the mate green.
 
 Props and others use the same style but swap the character part of the template:
 

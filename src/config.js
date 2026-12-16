@@ -352,7 +352,7 @@ export const CONFIG = {
         rarerMult: 1.8,
         peekSecStart: 1.5, // how long his head is round the door at 5pm...
         peekSecEnd: 0.9, // ...and at closing
-        peek: { w: 56, h: 80, dx: -4, tapW: 80, tapH: 140 },
+        peek: { w: 80, h: 140, dx: 0, tapW: 80, tapH: 140 }, // peek art includes its own door edge, so it fills the door
         catchMoodBonus: 15,
       },
       jacket: {

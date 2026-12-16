@@ -34,6 +34,11 @@ const BACKGROUND_KEYS = new Set([
   'pub_background', 'street_walk', 'pizzeria_1926',
   ...Array.from({ length: 12 }, (_, i) => `pub_${String(i + 1).padStart(2, '0')}`),
 ]);
+// Full-body crop for mate sprites (not props, not the door peek, which includes the door).
+const NOT_MATES = new Set(['pint_full', 'pint_empty', 'cig_pack', 'coin', 'water', 'pizza_box', 'bouncer', 'dev_laptop']);
+const isMateSprite = (key) => key.includes('_') && !NOT_MATES.has(key) && !key.endsWith('_door_peek');
+const TALL_RATIO = 1.4; // taller than this (height / width) counts as full-body
+const CROP_RATIO = 1.3; // keep this much height (x width) from the top
 const EXTS = new Set(['.png', '.jpg', '.jpeg', '.webp']);
 
 const magentaDist = (r, g, b) => Math.sqrt((255 - r) ** 2 + g ** 2 + (255 - b) ** 2);
@@ -90,6 +95,15 @@ async function processSprite(file, key) {
   const box = alphaBBox(data, w, h);
   if (!box) throw new Error('nothing left after removing magenta (is the whole image magenta? try a lower --tol)');
 
+  // Mate sprites that came out full-body standing would have a tiny head in a seat box:
+  // keep the top (head and chest) so they match the chest-up idle sprites.
+  let cropNote = '';
+  if (isMateSprite(key) && box.height > box.width * TALL_RATIO) {
+    const keep = Math.round(box.width * CROP_RATIO);
+    cropNote = `, full-body: kept top ${keep}px`;
+    box.height = keep;
+  }
+
   const scale = Math.min(SIZE / box.width, SIZE / box.height);
   const tw = Math.max(1, Math.round(box.width * scale));
   const th = Math.max(1, Math.round(box.height * scale));
@@ -108,7 +122,7 @@ async function processSprite(file, key) {
     .toFile(path.join(OUT_DIR, `${key}.png`));
 
   const pct = ((cleared / (w * h)) * 100).toFixed(0);
-  return `sprite      ${w}x${h}, keyed ${pct}% magenta, trimmed to ${box.width}x${box.height} -> ${tw}x${th} in ${SIZE}x${SIZE}`;
+  return `sprite      ${w}x${h}, keyed ${pct}% magenta, trimmed to ${box.width}x${box.height}${cropNote} -> ${tw}x${th} in ${SIZE}x${SIZE}`;
 }
 
 async function processBackground(file, key) {

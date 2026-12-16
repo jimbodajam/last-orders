@@ -10,9 +10,8 @@ Tips:
 
 | # | File | Status | Why it matters |
 |---|------|--------|----------------|
-| 1 | street_walk.png | optional | The walk between pubs (the game draws a street in code until then). |
 | – | dev_laptop.png, pint_full.png, sheets | skip for now | Not shown in the game yet. |
-| ✓ | pub_background (v2), stranger, bouncer, coin, cig_pack, pint_empty | done | |
+| ✓ | street_walk, pub_background (v2), stranger, bouncer, coin, cig_pack, pint_empty | done | |
 | ✓ | nick_idle, nick_stinky, nick_clean, nick_green, nick_sick | done | |
 | ✓ | cameron_idle, cameron_angry, cameron_green, cameron_sick | done | |
 | ✓ | hammy_idle, hammy_green, hammy_sick | done | |
@@ -22,14 +21,7 @@ Tips:
 
 ## Still needed
 
-Only one, and it's optional:
-
-### street_walk.png
-The walk between pubs. Optional: the game already draws a decent street in code. The mates are chest-up sprites, so they walk along behind a low snowy wall halfway down the screen; the top and bottom of the screen get covered by the tally and the rule card. Attach the pub background as a style reference. Send it over and Claude will line the wall up with where the mates walk.
-```text
-16-bit pixel art background, portrait 9:16, same style as the reference image, snowy Edinburgh street at night near Tynecastle, front-on view. Top half: a row of sandstone tenements with warm lit windows, a couple of glowing street lamps, a small lit pub sign, snow on the roofs, falling snow. Exactly halfway down the image a low snow-topped stone wall runs straight across the full width; below the wall, a dark wet road with snow at the edges fills the bottom half. Nothing else in the bottom half. No people, no cars, no text, chunky outlines, limited palette
-```
-
+Nothing! Every image the game uses is done.
 
 ---
 
@@ -189,4 +181,10 @@ Attach `rossi_idle` as the reference.
 The game draws the beer over this glass, so keep it a clear, see-through empty glass.
 ```text
 16-bit pixel art sprite, 64x64, single clear empty pint glass, see-through, no beer, no foam, no character, chunky outlines, limited palette, flat solid magenta #FF00FF background, no text, consistent style with previous sprites
+```
+
+### street_walk.png
+The walk between pubs. In use: the mates walk along the wall top (); re-measure it if this is regenerated.
+```text
+16-bit pixel art background, portrait 9:16, same style as the reference image, snowy Edinburgh street at night near Tynecastle, front-on view. Top half: a row of sandstone tenements with warm lit windows, a couple of glowing street lamps, a small lit pub sign, snow on the roofs, falling snow. Exactly halfway down the image a low snow-topped stone wall runs straight across the full width; below the wall, a dark wet road with snow at the edges fills the bottom half. Nothing else in the bottom half. No people, no cars, no text, chunky outlines, limited palette
 ```

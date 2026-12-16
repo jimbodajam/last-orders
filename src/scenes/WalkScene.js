@@ -21,6 +21,9 @@ export default class WalkScene extends Phaser.Scene {
 
   init(data) { this.crawl = data.crawl; }
 
+  /** Pavement line the mates walk along: matches the street art's wall when it exists. */
+  get streetY() { return hasSprite(this, 'street_walk') ? W.artStreetY : W.streetY; }
+
   create() {
     const crawl = this.crawl;
     const pub = CONFIG.pubs[crawl.pubIndex];
@@ -102,7 +105,7 @@ export default class WalkScene extends Phaser.Scene {
     this.walkers = CONFIG.mates.filter((m) => carry[m.id]?.withUs !== false).map((cfg, i) => {
       const w = M.w * W.mateScale;
       const h = M.h * W.mateScale;
-      const body = spriteOrPlaceholder(this, 0, W.streetY - h / 2 + 8, `${cfg.id}_idle`, {
+      const body = spriteOrPlaceholder(this, 0, this.streetY - h / 2 + 8, `${cfg.id}_idle`, {
         w, h, color: cfg.color, label: cfg.name, scale: M.spriteScale * W.mateScale, showState: false,
       }).setDepth(10);
       return { body, x: 40 + i * W.gap, phase: i * 1.7, baseY: body.y };
@@ -146,7 +149,7 @@ export default class WalkScene extends Phaser.Scene {
     const { width } = this.scale;
     const rules = pubRules(pub);
     const wrap = { width: width - 56 };
-    const top = W.streetY + 46;
+    const top = this.streetY + 46;
     const parts = [];
     let y = top + 18;
     const add = (str, size, color, gap) => {

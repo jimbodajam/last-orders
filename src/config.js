@@ -86,6 +86,7 @@ export const CONFIG = {
     walk: {
       tapDelaySec: 0.8, // tap lock so a late tap from the pub doesn't skip the card
       streetY: 318, // pavement line the mates walk on (code-drawn street)
+      artStreetY: 335, // same, with street_walk.png: mates' bottom edge sits on the snowy wall top (y 341 in the art)
       mateScale: 0.5, // mate sprites on the street
       speed: 26, // px per second, left to right, wrapping
       gap: 72, // between walking mates

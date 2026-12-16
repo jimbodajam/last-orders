@@ -10,6 +10,7 @@ Tips:
 
 | # | File | Status | Why it matters |
 |---|------|--------|----------------|
+| 1 | rossi_door_scene.jpg | **needed** | Rossi's peek, cut from the real doorway (the current peek art brings its own door). |
 | – | dev_laptop.png, pint_full.png, street_walk.png, sheets | skip for now | Not shown in the game yet. |
 | ✓ | pub_background (v2), stranger, bouncer, coin, cig_pack, pint_empty | done | |
 | ✓ | nick_idle, nick_stinky, nick_clean, nick_green, nick_sick | done | |
@@ -21,7 +22,11 @@ Tips:
 
 ## Still needed
 
-Nothing! Every sprite the MVP uses is done.
+### rossi_door_scene.jpg (Rossi peeking round the painted doorway)
+Attach **two images**: the current pub background (`sprites_raw/pub_background.jpg`) and Rossi's full-size idle (`sprites_raw/rossi_idle.jpeg`). Save the result as `sprites_raw/rossi_door_scene.jpg` and tell Claude: only the doorway gets cut out and laid over the real one while he peeks, so it's fine if the rest of the picture shifts a little.
+```text
+Edit the first image (the pub interior). Keep everything exactly the same: same framing, same size, same pixel art style, same colours, nothing moved. The only change: add the man from the second image peeking into the pub round the left edge of the open entrance doorway on the right of the room. Only his head, one shoulder and one hand gripping the door frame are visible, leaning in from outside, cheeky grin, maroon football scarf, brown tweed blazer, thick dark brown hair swept to one side, snow on his shoulders. He stays inside the doorway opening and is the same scale as a person standing in that doorway. Do not add anything else, no text
+```
 
 ---
 

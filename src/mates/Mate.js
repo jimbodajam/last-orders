@@ -66,6 +66,8 @@ export default class Mate {
     const py = y + L.pint.offsetY;
     this.glass = spriteOrPlaceholder(s, px, py, 'pint_empty', { w: L.pint.w, h: L.pint.h, color: C.glass, label: '' })
       .setDepth(this.depth + 3);
+    // The glass is too small for a placeholder label ("empty"): hide it.
+    for (const o of this.glass.list || []) if (o.type === 'Text') o.setVisible(false);
     this.beerMaxH = L.pint.h - 6;
     this.beer = s.add.rectangle(px, py + L.pint.h / 2 - 3, L.pint.w - 6, this.beerMaxH, C.beer)
       .setOrigin(0.5, 1).setDepth(this.depth + 4);

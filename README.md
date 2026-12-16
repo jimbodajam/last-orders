@@ -1,0 +1,158 @@
+# Last Orders
+
+A daft tap-based pub management game for the Hearts v Hibs Christmas night out (27 Dec 2026).
+Keep the pints full, keep Nick clean, stop Cameron fighting, keep Hammy in cigs, and get Rossi
+to turn up. Phaser 3 + Vite, plain JavaScript, static site. See `BRIEF.md` for the full design.
+
+## Run it
+
+Needs Node 20+.
+
+```powershell
+npm install
+```
+
+```powershell
+npm run dev
+```
+
+Opens on http://localhost:5173. Other commands: `npm run build` (output in `dist/`),
+`npm run preview` (serve the build), `npm run sprites` (see below).
+
+### Test on your phone
+
+`npm run dev` already listens on your network (`--host`). With the phone on the **same Wi-Fi**
+as the PC:
+
+1. Look at the terminal: Vite prints a `Network:` line such as `http://192.168.1.23:5173/`.
+2. Open that address in the phone's browser. Changes reload live.
+3. If it won't load, Windows Firewall is probably blocking Node: allow "Node.js" on private
+   networks when Windows asks (or in *Windows Defender Firewall → Allow an app*), and make sure
+   the Wi-Fi is set to a *Private* network.
+
+Tuning numbers (timers, decay rates, prices, mate text) all live in `src/config.js`.
+
+## Sprites
+
+The game runs fine with **no art at all**: every object is drawn as a coloured block with a name
+label. Real sprites are picked up automatically when a PNG with the right name exists in
+`public/sprites/`. Restart `npm run dev` after adding new files (the list of sprites is worked out
+when the dev server starts or the site is built).
+
+### Needed files
+
+All characters and props are 64×64; backgrounds are 360×640 (portrait).
+
+| File | What |
+|------|------|
+| `nick_idle.png` | Nick, normal |
+| `nick_stinky.png` | Nick with green stink lines |
+| `nick_clean.png` | Nick fresh from a wash, sparkling |
+| `cameron_idle.png` | Cameron, normal |
+| `cameron_angry.png` | Cameron raging, fists up |
+| `hammy_idle.png` | Hammy, normal |
+| `hammy_green.png` | Hammy going green and wobbly |
+| `hammy_sick.png` | Hammy after being sick on himself |
+| `rossi_idle.png` | Rossi, sitting down |
+| `rossi_jacket.png` | Rossi standing, putting his jacket on |
+| `rossi_door_peek.png` | Rossi's head poking round the pub door |
+| `bouncer.png` | The bouncer |
+| `dev_laptop.png` | The developer, hunched over a glowing laptop, flat pint beside him |
+| `pint_full.png` | Full pint |
+| `pint_empty.png` | Empty pint glass |
+| `water.png` | Glass of water |
+| `cig_pack.png` | Packet of cigs |
+| `coin.png` | Coin / note for the chip-in |
+| `pub_background.png` | **Background, 360×640.** Cosy Scottish pub at Christmas, tinsel, bar on one side, door on the other. Default for every pub. |
+| `pub_01.png` … `pub_12.png` | *Optional* per-pub backgrounds (phase 2). Without them, `pub_background.png` is tinted differently per pub. |
+| `street_walk.png` | *Phase 2.* Background: snowy Edinburgh street at night |
+| `pizzeria_1926.png` | *Phase 2.* Background: Pizzeria 1926 |
+| `pizza_box.png` | *Phase 2.* Pizza box icon |
+
+### Workflow
+
+1. Generate the image in Nano Banana (prompt below) on a **flat magenta #FF00FF background**.
+2. Save it into `sprites_raw/` (in the project root; it's gitignored) **named exactly as in the
+   table**, e.g. `sprites_raw/nick_stinky.png`. PNG, JPG or WebP all fine.
+3. Run:
+
+   ```powershell
+   npm run sprites
+   ```
+
+   For characters and props it removes the magenta (including slightly-off magenta and the
+   pinkish edge pixels), trims the empty space, shrinks to fit 64×64 (keeping the shape, centred)
+   with hard pixel edges. Backgrounds (`pub_background`, `pub_NN`, `street_walk`,
+   `pizzeria_1926`) are cropped to fill 360×640 instead, with no magenta removal. Results go to
+   `public/sprites/`, with one log line per file.
+4. Restart `npm run dev` and check it in the game.
+
+If bits of a character vanish (e.g. a purple jacket) lower the tolerance; if a pink halo is
+left, raise it (default 110):
+
+```powershell
+npm run sprites -- --tol 80
+```
+
+Other options: `--in <folder>`, `--out <folder>`, `--size <px>`.
+
+For code: draw things with `spriteOrPlaceholder()` and backgrounds with `pubBackground()` /
+`backgroundOrPlaceholder()` from `src/sprites.js`; never add a sprite key directly.
+
+### Nano Banana prompt
+
+Generate all the characters in **one session** so the style matches. Attach the mate's photo
+(reference photos live in `public/images/`, which is never committed) and fill in `[DESCRIPTION]`.
+
+Template:
+
+> 16-bit pixel art sprite, 64x64, single character, front-facing, seated at a pub table, Scottish
+> man in his 30s wearing a maroon football scarf, [DESCRIPTION], [STATE], chunky outlines, limited
+> palette, flat solid magenta #FF00FF background, no text, consistent style with previous sprites
+
+Descriptions (fill in from the photos):
+
+- **Nick:** ginger, [DESCRIPTION]
+- **Cameron:** short, [DESCRIPTION]
+- **Hammy:** bigger build, shaved head, [DESCRIPTION]
+- **Rossi:** [DESCRIPTION]
+
+State line per file (replaces `[STATE]`):
+
+| File | State line |
+|------|-----------|
+| `nick_idle.png` | relaxed, holding a pint, smiling |
+| `nick_stinky.png` | with big green wavy stink lines coming off him and a couple of flies buzzing round |
+| `nick_clean.png` | freshly washed, damp hair, sparkles and a little shine around him, looking pleased |
+| `cameron_idle.png` | relaxed, holding a pint, chatty grin |
+| `cameron_angry.png` | standing up, red-faced, fists raised, shouting, ready for a scrap |
+| `hammy_idle.png` | relaxed, holding a pint, cigarette tucked behind his ear |
+| `hammy_green.png` | face turned green, sweating, swaying, hand over his mouth |
+| `hammy_sick.png` | slumped, sick splattered down his front, looking sorry for himself |
+| `rossi_idle.png` | sitting down, holding a pint, looking at his phone |
+| `rossi_jacket.png` | standing up, halfway into his jacket, car keys in hand, sheepish look |
+| `rossi_door_peek.png` | only his head and one hand poking round the edge of a wooden pub door, cheeky grin |
+
+Props and others use the same style but swap the character part of the template:
+
+| File | Prompt subject |
+|------|----------------|
+| `bouncer.png` | huge bald bouncer in a black bomber jacket and earpiece, arms crossed, stern |
+| `dev_laptop.png` | man in his 30s hunched alone over a glowing laptop, screen light on his face, a flat half-drunk pint beside him (use the developer's photo) |
+| `pint_full.png` | single full pint glass of lager with a white head, no character |
+| `pint_empty.png` | single empty pint glass with a bit of foam left, no character |
+| `water.png` | single tall glass of water with ice, no character |
+| `cig_pack.png` | single packet of cigarettes, no character |
+| `coin.png` | single gold pound coin with a little shine, no character |
+| `pizza_box.png` | single closed pizza box, no character |
+
+Backgrounds: ask for **portrait 9:16, full scene, no magenta, no people, no text**:
+
+- `pub_background.png`: cosy traditional Scottish pub interior at Christmas, tinsel and fairy
+  lights, wooden bar on the left, front door on the right, empty table in the middle, front-on view
+- `street_walk.png`: snowy Edinburgh street at night, tenements, street lamps, falling snow
+- `pizzeria_1926.png`: small warm Italian pizzeria at night, pizza oven, checked tablecloths
+
+## Deploy
+
+TODO: deploy steps (GitHub Pages via `.github/workflows/deploy.yml`) to be added.

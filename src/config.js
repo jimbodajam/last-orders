@@ -39,10 +39,10 @@ export const CONFIG = {
     bar: { x: 0, y: 112, w: 76, h: 150 }, // tap the bar = full round
     door: { x: 290, y: 112, w: 70, h: 150 }, // Rossi peeks here later
     tables: { top: 300, bottom: 600, maxPerRow: 4, edgePad: 12 }, // rows of seats behind tables
-    mate: { w: 56, h: 64, offsetY: -52 }, // body drawn this far above the table line
+    mate: { w: 76, h: 96, offsetY: -68, spriteScale: 1 }, // body drawn this far above the table line; sprites are 96x96, drawn 1:1
     pint: { w: 24, h: 36, offsetY: -12 }, // glass on the table in front of the mate
     happinessBar: { w: 48, h: 6, offsetY: 30 },
-    bubble: { offsetY: -96, wrap: 116, sec: 2.2 },
+    bubble: { offsetY: -128, wrap: 116, sec: 2.2 },
     hint: { x: 180, y: 522 }, // tutorial tap hints (floor under the table)
     eventTicker: { x: 180, y: 100 }, // "HIBS FANS IN 18s" under the HUD
     banner: { x: 180, y: 196 }, // event banners, between bar and door (clear of speech bubbles)

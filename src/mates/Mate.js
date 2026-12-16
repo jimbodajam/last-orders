@@ -67,6 +67,7 @@ export default class Mate {
       h: L.mate.h,
       color: this.cfg.color,
       label: '',
+      scale: L.mate.spriteScale,
     }).setDepth(this.depth);
     this.nameTag = pixelText(s, this.homeX, this.homeY - L.mate.h / 2 + 8, this.name.toUpperCase(), 'small', {
       color: '#ffffff',

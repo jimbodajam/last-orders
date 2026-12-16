@@ -5,11 +5,11 @@
 //
 // Characters & props: magenta (#FF00FF) background keyed out (with tolerance for
 // near-magenta and anti-aliased fringes), trimmed, nearest-neighbour scaled to fit
-// 64x64 (aspect kept, centred, transparent padding), alpha snapped to 0/255.
+// 96x96 (aspect kept, centred, transparent padding), alpha snapped to 0/255.
 // Backgrounds (pub_background, pub_01..pub_12, street_walk, pizzeria_1926):
 // cover-cropped to 360x640, nearest-neighbour, no keying.
 //
-// Options: --in <dir>  --out <dir>  --tol <0-441, default 110>  --size <px, default 64>
+// Options: --in <dir>  --out <dir>  --tol <0-441, default 110>  --size <px, default 96>
 // The file name (lower-cased, spaces -> _) becomes the sprite key.
 
 import fs from 'node:fs';
@@ -28,7 +28,7 @@ const IN_DIR = path.resolve(opt('in', path.join(ROOT, 'sprites_raw')));
 const OUT_DIR = path.resolve(opt('out', path.join(ROOT, 'public', 'sprites')));
 const TOL = Number(opt('tol', 110));       // RGB distance from pure magenta that counts as background
 const FRINGE_TOL = TOL * 1.9;              // looser test for anti-aliased edge pixels touching background
-const SIZE = Number(opt('size', 64));
+const SIZE = Number(opt('size', 96));
 const BG = { w: 360, h: 640 };
 const BACKGROUND_KEYS = new Set([
   'pub_background', 'street_walk', 'pizzeria_1926',
